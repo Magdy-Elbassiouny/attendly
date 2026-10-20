@@ -20,7 +20,7 @@ export async function demoConfig(): Promise<Configuration> {
   return JSON.parse(await readFile(path.join(process.cwd(), ".demo/config.json"), "utf8"));
 }
 const globals = globalThis as typeof globalThis & {
-  attendlyDemo?: { db: Promise<PGlite>; tail: Promise<unknown> };
+  attendlyDemoDb?: { db: Promise<PGlite>; tail: Promise<unknown> };
 };
 async function initialize() {
   const cfg = await demoConfig();
@@ -29,6 +29,21 @@ async function initialize() {
     "select to_regclass('public.demo_ready')::text as ready",
   );
   if (!initialized.rows[0].ready) {
+    // Seed atomically: a failure (e.g. a malformed account id) must not leave a half-built database.
+    await db.exec("begin");
+    try {
+      await seed(db, cfg);
+      await db.exec("commit");
+    } catch (e) {
+      await db.exec("rollback");
+      await db.close();
+      throw e;
+    }
+  }
+  return db;
+}
+async function seed(db: PGlite, cfg: Configuration) {
+  {
     await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
       create schema auth;create schema extensions;
       create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb,email_confirmed_at timestamptz);
@@ -101,12 +116,18 @@ async function initialize() {
       "create table demo_ready(id boolean primary key default true);insert into demo_ready values(true)",
     );
   }
-  return db;
 }
 export async function withDemo<T>(run: (db: PGlite) => Promise<T>): Promise<T> {
   if (!demoEnabled()) throw new Error("FORBIDDEN");
-  if (!globals.attendlyDemo) globals.attendlyDemo = { db: initialize(), tail: Promise.resolve() };
-  const state = globals.attendlyDemo;
+  if (!globals.attendlyDemoDb) {
+    const db = initialize();
+    // Forget a failed initialization so the next request retries instead of failing forever.
+    db.catch(() => {
+      if (globals.attendlyDemoDb?.db === db) globals.attendlyDemoDb = undefined;
+    });
+    globals.attendlyDemoDb = { db, tail: Promise.resolve() };
+  }
+  const state = globals.attendlyDemoDb;
   const task = state.tail.then(async () => run(await state.db));
   state.tail = task.catch(() => {});
   return task;

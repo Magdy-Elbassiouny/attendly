@@ -1,6 +1,8 @@
 import "server-only";
-import { supabase } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
+import { configured, supabase } from "@/lib/supabase/server";
 import type { Profile, Role } from "@/types/domain";
+
 export async function identity(roles?: Role[]) {
   const db = await supabase();
   const {
@@ -16,4 +18,16 @@ export async function identity(roles?: Role[]) {
     if (!isAllowed) throw new Error("FORBIDDEN");
   }
   return { db, user, profile: profile as Profile };
+}
+
+export async function requireSuperAdmin() {
+  if (!configured()) redirect("/");
+  let auth;
+  try {
+    auth = await identity(["super_admin"]);
+  } catch (e) {
+    if (e instanceof Error && e.message === "FORBIDDEN") redirect("/");
+    redirect("/login");
+  }
+  return auth;
 }

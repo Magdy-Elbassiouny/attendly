@@ -1,4 +1,4 @@
-import { identity } from "@/lib/auth/session";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { SuperAdminDashboard } from "@/features/super-admin/dashboard/super-admin-dashboard";
 import { daysAgoIso, startOfDayIn } from "@/lib/format";
 import type { SuperAdminStats } from "@/types/domain";
@@ -12,7 +12,7 @@ export default async function SuperAdminDashboardPage({
 }: {
   searchParams: Promise<{ days?: string }>;
 }) {
-  const { db } = await identity(["super_admin"]);
+  const { db } = await requireSuperAdmin();
   const requested = Number((await searchParams).days);
   const days = RANGES.includes(requested) ? requested : 30;
 

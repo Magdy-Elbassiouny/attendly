@@ -1,4 +1,4 @@
-import { identity } from "@/lib/auth/session";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import {
   AttendanceAnalytics,
   type DepartmentRate,
@@ -9,7 +9,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function SuperAdminAttendancePage() {
-  const { db } = await identity(["super_admin"]);
+  const { db } = await requireSuperAdmin();
 
   const [
     { data: settings },

@@ -1,10 +1,10 @@
-import { identity } from "@/lib/auth/session";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { CoursesManagement, type CourseRecord } from "@/features/super-admin/courses/courses-management";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuperAdminCoursesPage() {
-  const { db } = await identity(["super_admin"]);
+  const { db } = await requireSuperAdmin();
 
   const [
     { data: courses },

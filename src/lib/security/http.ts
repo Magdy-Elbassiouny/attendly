@@ -3,7 +3,14 @@ import { serviceClient } from "@/lib/supabase/server";
 import { createHash } from "node:crypto";
 export function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin === new URL(process.env.APP_URL || request.url).origin) return;
+  const host = request.headers.get("host");
+  const appOrigin = process.env.APP_URL ? new URL(process.env.APP_URL).origin : null;
+  const requestOrigin = new URL(request.url).origin;
+  const hostOrigins = host ? [`http://${host}`, `https://${host}`] : [];
+
+  if (origin && (origin === appOrigin || origin === requestOrigin || hostOrigins.includes(origin))) {
+    return;
+  }
   // Browsers omit Origin on same-origin GET/HEAD (fetches and download links) but always
   // send the unforgeable Sec-Fetch-Site header, so reads remain bound to this site.
   if (

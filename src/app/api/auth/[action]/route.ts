@@ -1,14 +1,45 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { z } from "zod";
-import { supabase } from "@/lib/supabase/server";
+import { configured, supabase } from "@/lib/supabase/server";
 import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
 import { loginSchema, registerSchema } from "@/lib/validation/schemas";
 import { identity } from "@/lib/auth/session";
+import { demoConfig, demoEnabled } from "@/features/local-demo/database";
+import { demoSign, passwordMatches } from "@/features/local-demo/security";
+
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   try {
     sameOrigin(request);
     const { action } = await params;
     const input = await request.json();
+
+    if (!configured()) {
+      if (demoEnabled() && action === "login") {
+        const parsed = loginSchema.safeParse(input);
+        if (!parsed.success) throw new Error("INVALID_INPUT");
+        const cfg = await demoConfig();
+        const user = cfg.users.find((u) => u.email === parsed.data.email.toLowerCase());
+        if (!user || !passwordMatches(parsed.data.password, user)) throw new Error("UNAUTHENTICATED");
+
+        const jar = await cookies();
+        jar.set("attendly_demo", await demoSign({ sub: user.id }, "session", "8h"), {
+          httpOnly: true,
+          sameSite: "strict",
+          path: "/",
+          maxAge: 28800,
+        });
+
+        const next = parsed.data.next;
+        return NextResponse.json({
+          redirect: next?.startsWith("/demo/")
+            ? next
+            : `/demo/${user.role}/dashboard`,
+        });
+      }
+      throw new Error("SETUP_REQUIRED");
+    }
+
     // Supabase applies its own IP/email authentication rate limits too.
     const accountKey = ["logout", "reset-password"].includes(action)
       ? (await identity()).user.id

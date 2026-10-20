@@ -1,10 +1,10 @@
-import { identity } from "@/lib/auth/session";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { LiveQrSessions, type LiveSession } from "@/features/super-admin/qr-sessions/live-qr-sessions";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuperAdminQrSessionsPage() {
-  const { db } = await identity(["super_admin"]);
+  const { db } = await requireSuperAdmin();
 
   const { data: rawSessions } = await db
     .from("lecture_sessions")

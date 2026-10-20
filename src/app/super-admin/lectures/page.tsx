@@ -1,4 +1,4 @@
-import { identity } from "@/lib/auth/session";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { LectureMonitoring, type LectureItem } from "@/features/super-admin/lectures/lecture-monitoring";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export default async function SuperAdminLecturesPage({
 }: {
   searchParams: Promise<{ page?: string; search?: string; course?: string; doctor?: string; state?: string }>;
 }) {
-  const { db } = await identity(["super_admin"]);
+  const { db } = await requireSuperAdmin();
   const query = await searchParams;
   const page = Math.max(0, parseInt(query.page || "0", 10));
   const pageSize = 25;

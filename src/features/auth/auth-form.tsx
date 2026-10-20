@@ -93,6 +93,7 @@ export function AuthForm({
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<Values>();
   const isRegister = mode === "register",
@@ -312,6 +313,57 @@ export function AuthForm({
                   </>
                 ) : (
                   <>
+                    {isLogin && (
+                      <div
+                        style={{
+                          background: "var(--surface-muted, rgba(148, 163, 184, 0.08))",
+                          border: "1px dashed var(--border-color, #cbd5e1)",
+                          borderRadius: 8,
+                          padding: "10px 12px",
+                          marginBottom: 14,
+                        }}
+                      >
+                        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+                          <span>⚡</span>
+                          <span>حسابات تجريبية سريعة (Demo Accounts):</span>
+                        </div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{ fontSize: 11, padding: "4px 8px", background: "var(--card-bg, #fff)", border: "1px solid var(--border-color, #cbd5e1)", cursor: "pointer" }}
+                            onClick={() => {
+                              setValue("email", "doctor@attendly.edu");
+                              setValue("password", "Password123!");
+                            }}
+                          >
+                            دكتور: doctor@attendly.edu
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{ fontSize: 11, padding: "4px 8px", background: "var(--card-bg, #fff)", border: "1px solid var(--border-color, #cbd5e1)", cursor: "pointer" }}
+                            onClick={() => {
+                              setValue("email", "student@attendly.edu");
+                              setValue("password", "Password123!");
+                            }}
+                          >
+                            طالب: student@attendly.edu
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{ fontSize: 11, padding: "4px 8px", background: "var(--card-bg, #fff)", border: "1px solid var(--border-color, #cbd5e1)", cursor: "pointer" }}
+                            onClick={() => {
+                              setValue("email", "admin@attendly.edu");
+                              setValue("password", "Password123!");
+                            }}
+                          >
+                            مدير: admin@attendly.edu
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     {(isLogin || mode === "forgot-password") &&
                       text("email", "email", "email", { dir: "ltr", inputMode: "email", autoFocus: true })}
                     {(isLogin || mode === "reset-password") && passwordField("password")}

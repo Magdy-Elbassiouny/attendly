@@ -1,11 +1,11 @@
 import { cookies } from "next/headers";
-import { identity } from "@/lib/auth/session";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { ReportsCenter } from "@/features/super-admin/reports/reports-center";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuperAdminReportsPage() {
-  const { db } = await identity(["super_admin"]);
+  const { db } = await requireSuperAdmin();
   const cookieStore = await cookies();
   const locale = cookieStore.get("locale")?.value === "ar" ? "ar" : "en";
 
