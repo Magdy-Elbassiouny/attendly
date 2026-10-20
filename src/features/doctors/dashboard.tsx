@@ -102,6 +102,12 @@ export function Dashboard(props: {
   return props.profile.role === "student" ? <StudentDashboard {...props} /> : <DoctorDashboard {...props} />;
 }
 
+/** First name for greetings, keeping a leading title such as "Dr." or "د." with it. */
+function greetingName(full: string) {
+  const parts = full.trim().split(/\s+/);
+  return /\.$/.test(parts[0] ?? "") && parts[1] ? `${parts[0]} ${parts[1]}` : (parts[0] ?? "");
+}
+
 function useHelpers(timezone: string) {
   const t = useTranslations();
   const locale = useLocale();
@@ -295,7 +301,7 @@ function DoctorDashboard({
     <div className="stack">
       <PageHeader
         eyebrow={<span suppressHydrationWarning>{today}</span>}
-        title={t("welcomeName", { name: profile.full_name.split(" ")[0] })}
+        title={t("welcomeName", { name: greetingName(profile.full_name) })}
         description={t("doctorDashboardDescription")}
         actions={
           role === "doctor" && (

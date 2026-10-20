@@ -606,6 +606,7 @@ export const en = {
   strength2: "Fair — add length or variety",
   strength3: "Good password",
   strength4: "Strong password",
+  detailsCrumb: "Details",
   errors: {
     LINK_EXPIRED: "This link is invalid or has expired. Request a new one.",
     required: "This field is required.",
@@ -1240,6 +1241,7 @@ export const ar: typeof en = {
   strength2: "مقبولة — أضف طولًا أو تنوعًا",
   strength3: "كلمة مرور جيدة",
   strength4: "كلمة مرور قوية",
+  detailsCrumb: "التفاصيل",
   errors: {
     LINK_EXPIRED: "الرابط غير صالح أو منتهي. اطلب رابطًا جديدًا.",
     required: "هذا الحقل مطلوب.",

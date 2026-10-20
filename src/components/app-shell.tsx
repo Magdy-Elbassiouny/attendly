@@ -195,6 +195,9 @@ const collapsedStore = {
   },
 };
 
+/** Labels for routes that are not sidebar items. */
+const SEGMENT_LABELS: Record<string, string> = { "check-in": "checkIn" };
+
 export function navLabelFor(role: Role, segment: string) {
   for (const s of NAV[role]) for (const i of s.items) if (i.path === segment) return i.label;
   return segment;
@@ -239,13 +242,14 @@ export function AppShell({
   const sections = NAV[role]
     .map((s) => ({ ...s, items: s.items.filter((i) => !only || only.includes(i.path)) }))
     .filter((s) => s.items.length);
-  const sectionLabel = t(navLabelFor(role, section));
+  const sectionKey = navLabelFor(role, section);
+  const sectionLabel = t.has(sectionKey) ? t(sectionKey) : t.has(SEGMENT_LABELS[section] ?? "") ? t(SEGMENT_LABELS[section]) : section;
   const detailLabel = detail
     ? segments[2] === "qr"
       ? t("qrPresentation")
       : detail === "new"
         ? t("newLecture")
-        : t("details")
+        : t("detailsCrumb")
     : null;
   const settingsPath = settingsOverride ?? (role === "student" ? "profile" : "settings");
 

@@ -164,7 +164,23 @@ export function DemoPortal({
     </Link>
   );
   let content: React.ReactNode;
-  if (!data)
+  if (section === "scan")
+    content = (
+      <>
+        <PageHeader title={t("scan")} description={t("scanPageDescription")} />
+        <Scanner checkInPath="/demo/student/check-in" />
+      </>
+    );
+  else if (section === "check-in")
+    content = (
+      <CheckIn
+        token={token}
+        endpoint="/api/demo"
+        scanHref="/demo/student/scan"
+        homeHref="/demo/student/dashboard"
+      />
+    );
+  else if (!data)
     content = (
       <div className="kpi-grid cols-4" aria-busy="true">
         {Array.from({ length: 4 }, (_, i) => (
@@ -187,22 +203,6 @@ export function DemoPortal({
         profile={{ ...data.profile, locale }}
         timezone={TZ}
         basePath="/demo"
-      />
-    );
-  else if (section === "scan")
-    content = (
-      <>
-        <PageHeader title={t("scan")} description={t("scanPageDescription")} />
-        <Scanner checkInPath="/demo/student/check-in" />
-      </>
-    );
-  else if (section === "check-in")
-    content = (
-      <CheckIn
-        token={token}
-        endpoint="/api/demo"
-        scanHref="/demo/student/scan"
-        homeHref="/demo/student/dashboard"
       />
     );
   else if (section === "settings")
