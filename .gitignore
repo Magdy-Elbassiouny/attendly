@@ -7,3 +7,6 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 .demo/
+
+# Generated one-time Supabase setup (copies of migrations)
+supabase/setup-*.sql

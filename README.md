@@ -126,7 +126,7 @@ Dynamic QR reduces casual sharing and **does not prove physical presence**.
 
 Expired lectures reject attendance immediately using database time, even if the scheduler is delayed. `/api/cron` materializes absences and closes expired sessions. It requires `Authorization: Bearer CRON_SECRET`.
 
-`vercel.json` schedules this each minute; choose a Vercel plan that supports that frequency, or use a protected external scheduler/Supabase Cron. Without a scheduler, lecturers must close expired sessions manually for absence totals to finalize. The job also prunes old rate-limit buckets.
+`vercel.json` schedules this once a day (01:00 UTC), which every Vercel plan allows. For absences to finalize sooner, use a Pro plan with a more frequent schedule (e.g. `* * * * *`) or a protected external scheduler/Supabase Cron. Until the job runs, lecturers can close expired sessions manually to finalize absence totals. The job also prunes old rate-limit buckets.
 
 ## Routes and architecture
 
