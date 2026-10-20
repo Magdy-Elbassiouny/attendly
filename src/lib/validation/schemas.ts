@@ -1,0 +1,94 @@
+import { z } from "zod";
+export const uuid = z.string().uuid();
+export const loginSchema = z.object({
+  email: z.email(),
+  password: z.string().min(1),
+  next: z.string().optional(),
+});
+export const registerSchema = z
+  .object({
+    full_name: z.string().trim().min(2).max(120),
+    university_id: z.string().trim().min(2).max(40),
+    email: z.email(),
+    password: z.string().min(12).max(128),
+    confirm_password: z.string(),
+    department_id: uuid,
+    academic_level_id: uuid,
+  })
+  .refine((v) => v.password === v.confirm_password, {
+    path: ["confirm_password"],
+    message: "PASSWORD_MISMATCH",
+  });
+export const lectureSchema = z
+  .object({
+    course_id: uuid,
+    title: z.string().trim().min(1).max(200),
+    scheduled_at: z.iso.datetime({ offset: true }),
+    duration_minutes: z.coerce.number().int().min(1).max(480),
+    late_after_minutes: z.coerce.number().int().min(0).max(480),
+  })
+  .refine((v) => v.late_after_minutes <= v.duration_minutes);
+export const adminSchemas = {
+  departments: z.object({ name: z.string().trim().min(2).max(120) }),
+  academic_levels: z.object({ name: z.string().trim().min(1).max(120) }),
+  academic_terms: z.object({
+    name: z.string().min(1).max(120),
+    academic_year: z.string().min(4).max(20),
+  }),
+  courses: z.object({
+    code: z.string().min(1).max(30),
+    name: z.string().min(2).max(120),
+    department_id: uuid,
+    academic_level_id: uuid,
+    term_id: uuid,
+    attendance_enabled: z
+      .preprocess((v) => (v === "true" || v === true ? true : false), z.boolean())
+      .optional(),
+  }),
+  doctor_course_assignments: z.object({ doctor_id: uuid, course_id: uuid }),
+  course_enrollments: z.object({
+    student_id: uuid,
+    course_id: uuid,
+    approved: z.preprocess(
+      (v) => (v === "true" ? true : v === "false" ? false : v),
+      z.boolean().default(true),
+    ),
+  }),
+  system_settings: z.object({
+    university_name: z.string().min(2).max(120),
+    timezone: z.string().refine((value) => {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: value });
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+    qr_ttl_seconds: z.coerce.number().int().min(15).max(120),
+    default_session_duration_minutes: z.coerce.number().int().min(15).max(300).optional(),
+    default_late_threshold_minutes: z.coerce.number().int().min(1).max(60).optional(),
+    low_attendance_threshold: z.coerce.number().int().min(1).max(100).optional(),
+    registration_enabled: z
+      .preprocess((v) => (v === "true" || v === true ? true : false), z.boolean())
+      .optional(),
+    brand_name: z.string().min(2).max(60).optional(),
+    course_attendance_default: z
+      .preprocess((v) => (v === "true" || v === true ? true : false), z.boolean())
+      .optional(),
+    allowed_email_domains: z
+      .string()
+      .min(3)
+      .transform((v) =>
+        v
+          .toLowerCase()
+          .split(",")
+          .map((s) => s.trim()),
+      )
+      .pipe(
+        z
+          .array(z.string().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/))
+          .min(1)
+          .max(30),
+      ),
+  }),
+};

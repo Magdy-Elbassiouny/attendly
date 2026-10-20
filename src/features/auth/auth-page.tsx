@@ -1,0 +1,38 @@
+import { notFound, redirect } from "next/navigation";
+import { AuthForm } from "@/features/auth/auth-form";
+import { configured, supabase } from "@/lib/supabase/server";
+import { identity } from "@/lib/auth/session";
+export default async function AuthPage({
+  mode,
+  searchParams,
+}: {
+  mode: string;
+  searchParams: Promise<{ next?: string; error?: string }>;
+}) {
+  if (!["login", "register", "forgot-password", "reset-password"].includes(mode)) notFound();
+  if (mode === "reset-password") {
+    try {
+      await identity();
+    } catch {
+      redirect("/login");
+    }
+  }
+  const db = configured() ? await supabase() : null;
+  const [departments, levels] =
+    db && mode === "register"
+      ? await Promise.all([
+          db.from("departments").select("id,name").order("name"),
+          db.from("academic_levels").select("id,name").order("name"),
+        ])
+      : [{ data: [] }, { data: [] }];
+  const query = await searchParams;
+  return (
+    <AuthForm
+      mode={mode}
+      departments={departments.data || []}
+      levels={levels.data || []}
+      next={query.next}
+      initialError={mode === "login" && query.error === "UNAUTHENTICATED" ? "LINK_EXPIRED" : ""}
+    />
+  );
+}

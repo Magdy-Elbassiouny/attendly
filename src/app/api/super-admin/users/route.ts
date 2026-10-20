@@ -1,0 +1,125 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { identity } from "@/lib/auth/session";
+import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
+import { uuid } from "@/lib/validation/schemas";
+
+export async function POST(request: Request) {
+  try {
+    sameOrigin(request);
+    const { db, user } = await identity(["super_admin"]);
+    await rateLimit(`sa:users:${user.id}`, 60);
+
+    const body = await request.json();
+    const action = String(body.action || "");
+
+    if (action === "toggle_active") {
+      const parsed = z.object({ user_id: uuid, active: z.boolean() }).parse(body);
+      const { error } = await db.rpc("toggle_user_active", {
+        p_user: parsed.user_id,
+        p_active: parsed.active,
+      });
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "set_role") {
+      const parsed = z
+        .object({
+          user_id: uuid,
+          role: z.enum(["student", "doctor", "admin", "super_admin"]),
+        })
+        .parse(body);
+      const { error } = await db.rpc("set_user_role", {
+        p_user: parsed.user_id,
+        p_role: parsed.role,
+      });
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "update_profile") {
+      const parsed = z
+        .object({
+          user_id: uuid,
+          full_name: z.string().trim().min(2).max(120),
+          university_id: z.string().trim().min(2).max(40),
+          department_id: uuid.nullable().optional(),
+          academic_level_id: uuid.nullable().optional(),
+        })
+        .parse(body);
+
+      const { data: oldProfile } = await db
+        .from("profiles")
+        .select("*")
+        .eq("id", parsed.user_id)
+        .single();
+      if (!oldProfile) throw new Error("NOT_FOUND");
+
+      const { error } = await db
+        .from("profiles")
+        .update({
+          full_name: parsed.full_name,
+          university_id: parsed.university_id,
+          department_id: parsed.department_id || null,
+          academic_level_id: parsed.academic_level_id || null,
+        })
+        .eq("id", parsed.user_id);
+
+      if (error) throw new Error("INVALID_INPUT");
+
+      await db.from("audit_logs").insert({
+        actor_id: user.id,
+        action: "PROFILE_UPDATED",
+        resource: "profiles",
+        resource_id: parsed.user_id,
+        details: { old: oldProfile, updated: parsed },
+      });
+
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "assign_doctor_course") {
+      const parsed = z.object({ doctor_id: uuid, course_id: uuid }).parse(body);
+      const { error } = await db.from("doctor_course_assignments").insert({
+        doctor_id: parsed.doctor_id,
+        course_id: parsed.course_id,
+      });
+      if (error) throw new Error("INVALID_INPUT");
+
+      await db.from("audit_logs").insert({
+        actor_id: user.id,
+        action: "DOCTOR_ASSIGNED",
+        resource: "doctor_course_assignments",
+        resource_id: `${parsed.doctor_id}:${parsed.course_id}`,
+        details: parsed,
+      });
+
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "remove_doctor_course") {
+      const parsed = z.object({ doctor_id: uuid, course_id: uuid }).parse(body);
+      const { error } = await db
+        .from("doctor_course_assignments")
+        .delete()
+        .eq("doctor_id", parsed.doctor_id)
+        .eq("course_id", parsed.course_id);
+      if (error) throw new Error("INVALID_INPUT");
+
+      await db.from("audit_logs").insert({
+        actor_id: user.id,
+        action: "DOCTOR_REMOVED",
+        resource: "doctor_course_assignments",
+        resource_id: `${parsed.doctor_id}:${parsed.course_id}`,
+        details: parsed,
+      });
+
+      return NextResponse.json({ ok: true });
+    }
+
+    throw new Error("INVALID_INPUT");
+  } catch (e) {
+    return apiError(e instanceof z.ZodError ? new Error("INVALID_INPUT") : e);
+  }
+}

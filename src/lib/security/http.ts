@@ -1,0 +1,59 @@
+import { NextResponse } from "next/server";
+import { serviceClient } from "@/lib/supabase/server";
+import { createHash } from "node:crypto";
+export function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (origin === new URL(process.env.APP_URL || request.url).origin) return;
+  // Browsers omit Origin on same-origin GET/HEAD (fetches and download links) but always
+  // send the unforgeable Sec-Fetch-Site header, so reads remain bound to this site.
+  if (
+    !origin &&
+    ["GET", "HEAD"].includes(request.method) &&
+    request.headers.get("sec-fetch-site") === "same-origin"
+  )
+    return;
+  throw new Error("FORBIDDEN");
+}
+export async function rateLimit(key: string, limit = 30) {
+  const { data, error } = await serviceClient().rpc("take_rate_limit", {
+    p_key: createHash("sha256").update(key).digest("hex"),
+    p_limit: limit,
+  });
+  if (error) throw new Error("SERVER_ERROR");
+  if (!data) throw new Error("RATE_LIMIT");
+}
+const codes = [
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "INVALID_QR",
+  "SESSION_CLOSED",
+  "NOT_ENROLLED",
+  "ALREADY_RECORDED",
+  "RATE_LIMIT",
+  "SETUP_REQUIRED",
+  "INVALID_INPUT",
+  "INVALID_TRANSITION",
+  "COURSE_ATTENDANCE_DISABLED",
+  "ACCOUNT_DEACTIVATED",
+  "REGISTRATION_DISABLED",
+];
+export function apiError(error: unknown) {
+  const message = error instanceof Error ? error.message : "SERVER_ERROR";
+  const code = codes.find((c) => message.includes(c)) || "SERVER_ERROR";
+  return NextResponse.json(
+    { error: code },
+    {
+      status:
+        code === "UNAUTHENTICATED"
+          ? 401
+          : code === "FORBIDDEN"
+            ? 403
+            : code === "RATE_LIMIT"
+              ? 429
+              : code === "SERVER_ERROR" || code === "SETUP_REQUIRED"
+                ? 503
+                : 400,
+      headers: { "Cache-Control": "no-store" },
+    },
+  );
+}
