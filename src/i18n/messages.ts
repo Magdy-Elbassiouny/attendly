@@ -607,6 +607,8 @@ export const en = {
   strength3: "Good password",
   strength4: "Strong password",
   detailsCrumb: "Details",
+  demoQuickAccounts: "Local demo accounts",
+  demoQuickAccountsHint: "Only shown on this computer while the local demo is on. Click to fill the form.",
   errors: {
     LINK_EXPIRED: "This link is invalid or has expired. Request a new one.",
     required: "This field is required.",
@@ -1242,6 +1244,8 @@ export const ar: typeof en = {
   strength3: "كلمة مرور جيدة",
   strength4: "كلمة مرور قوية",
   detailsCrumb: "التفاصيل",
+  demoQuickAccounts: "حسابات التجربة المحلية",
+  demoQuickAccountsHint: "تظهر على هذا الجهاز فقط أثناء التجربة المحلية. اضغط لتعبئة النموذج.",
   errors: {
     LINK_EXPIRED: "الرابط غير صالح أو منتهي. اطلب رابطًا جديدًا.",
     required: "هذا الحقل مطلوب.",

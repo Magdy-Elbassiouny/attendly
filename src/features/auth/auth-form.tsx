@@ -13,6 +13,9 @@ import {
   QrCode,
   ShieldCheck,
   CheckCircle2,
+  FlaskConical,
+  GraduationCap,
+  Stethoscope,
 } from "lucide-react";
 import { post } from "@/lib/http-client";
 import { registerSchema, loginSchema } from "@/lib/validation/schemas";
@@ -78,12 +81,14 @@ export function AuthForm({
   levels = [],
   next = "",
   initialError = "",
+  quickAccounts = [],
 }: {
   mode: string;
   departments?: Option[];
   levels?: Option[];
   next?: string;
   initialError?: string;
+  quickAccounts?: { email: string; password: string; role: string; name: string }[];
 }) {
   const t = useTranslations(),
     uid = useId(),
@@ -313,54 +318,32 @@ export function AuthForm({
                   </>
                 ) : (
                   <>
-                    {isLogin && (
-                      <div
-                        style={{
-                          background: "var(--surface-muted, rgba(148, 163, 184, 0.08))",
-                          border: "1px dashed var(--border-color, #cbd5e1)",
-                          borderRadius: 8,
-                          padding: "10px 12px",
-                          marginBottom: 14,
-                        }}
-                      >
-                        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
-                          <span>⚡</span>
-                          <span>حسابات تجريبية سريعة (Demo Accounts):</span>
-                        </div>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            style={{ fontSize: 11, padding: "4px 8px", background: "var(--card-bg, #fff)", border: "1px solid var(--border-color, #cbd5e1)", cursor: "pointer" }}
-                            onClick={() => {
-                              setValue("email", "doctor@attendly.edu");
-                              setValue("password", "Password123!");
-                            }}
-                          >
-                            دكتور: doctor@attendly.edu
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            style={{ fontSize: 11, padding: "4px 8px", background: "var(--card-bg, #fff)", border: "1px solid var(--border-color, #cbd5e1)", cursor: "pointer" }}
-                            onClick={() => {
-                              setValue("email", "student@attendly.edu");
-                              setValue("password", "Password123!");
-                            }}
-                          >
-                            طالب: student@attendly.edu
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            style={{ fontSize: 11, padding: "4px 8px", background: "var(--card-bg, #fff)", border: "1px solid var(--border-color, #cbd5e1)", cursor: "pointer" }}
-                            onClick={() => {
-                              setValue("email", "admin@attendly.edu");
-                              setValue("password", "Password123!");
-                            }}
-                          >
-                            مدير: admin@attendly.edu
-                          </button>
+                    {isLogin && quickAccounts.length > 0 && (
+                      <div className="alert alert-info" role="group" aria-label={t("demoQuickAccounts")}>
+                        <FlaskConical size={16} aria-hidden />
+                        <div className="grow stack-sm">
+                          <div>
+                            <div className="alert-title">{t("demoQuickAccounts")}</div>
+                            <span className="text-xs muted">{t("demoQuickAccountsHint")}</span>
+                          </div>
+                          <div className="row" style={{ gap: 6 }}>
+                            {quickAccounts.map((a) => (
+                              <Button
+                                key={a.email}
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                title={a.email}
+                                onClick={() => {
+                                  setValue("email", a.email, { shouldValidate: true });
+                                  setValue("password", a.password, { shouldValidate: true });
+                                }}
+                              >
+                                {a.role === "student" ? <GraduationCap size={14} aria-hidden /> : <Stethoscope size={14} aria-hidden />}
+                                <span dir="ltr">{a.email}</span>
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     )}

@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { AuthForm } from "@/features/auth/auth-form";
 import { configured, supabase } from "@/lib/supabase/server";
 import { identity } from "@/lib/auth/session";
+import { demoQuickAccounts } from "@/features/local-demo/quick-accounts";
 export default async function AuthPage({
   mode,
   searchParams,
@@ -26,6 +27,7 @@ export default async function AuthPage({
         ])
       : [{ data: [] }, { data: [] }];
   const query = await searchParams;
+  const quickAccounts = mode === "login" ? await demoQuickAccounts() : [];
   return (
     <AuthForm
       mode={mode}
@@ -33,6 +35,7 @@ export default async function AuthPage({
       levels={levels.data || []}
       next={query.next}
       initialError={mode === "login" && query.error === "UNAUTHENTICATED" ? "LINK_EXPIRED" : ""}
+      quickAccounts={quickAccounts}
     />
   );
 }
