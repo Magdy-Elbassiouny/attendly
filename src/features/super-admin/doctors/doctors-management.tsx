@@ -70,7 +70,13 @@ export function DoctorsManagement({
   const [editUnivId, setEditUnivId] = useState("");
   const [editDeptId, setEditDeptId] = useState("");
 
-  const emptyNewDoctor = { full_name: "", email: "", university_id: "", department_id: "", password: "" };
+  const emptyNewDoctor = {
+    full_name: "",
+    email: "",
+    university_id: "",
+    department_id: "",
+    password: "",
+  };
   const [creating, setCreating] = useState(false);
   const [newDoctor, setNewDoctor] = useState(emptyNewDoctor);
   const [showPassword, setShowPassword] = useState(false);
@@ -126,7 +132,14 @@ export function DoctorsManagement({
       setShowPassword(false);
     } catch (err) {
       const code = err instanceof Error ? err.message : "SERVER_ERROR";
-      const known = ["EMAIL_DOMAIN_NOT_ALLOWED", "EMAIL_EXISTS", "INVALID_INPUT", "RATE_LIMIT", "FORBIDDEN", "NETWORK_ERROR"];
+      const known = [
+        "EMAIL_DOMAIN_NOT_ALLOWED",
+        "EMAIL_EXISTS",
+        "INVALID_INPUT",
+        "RATE_LIMIT",
+        "FORBIDDEN",
+        "NETWORK_ERROR",
+      ];
       setCreateError(known.includes(code) ? `errors.${code}` : "errors.SERVER_ERROR");
     } finally {
       setSubmitting(false);
@@ -368,6 +381,14 @@ export function DoctorsManagement({
     },
   ];
 
+  function openCreate() {
+    setNewDoctor(emptyNewDoctor);
+    setCreateError("");
+    setShowPassword(false);
+    setCreating(true);
+  }
+  const hasDoctors = totalCount > 0 || doctors.length > 0;
+
   return (
     <div className="stack">
       <PageHeader
@@ -376,31 +397,27 @@ export function DoctorsManagement({
         description={t("doctorsPageDescription", { total: formatNumber(totalCount, locale) })}
         actions={
           <>
-            <a
-              className="btn btn-outline btn-sm"
-              href={`/api/super-admin/reports?type=doctors&format=csv&locale=${locale}`}
-              download
-            >
-              <Download size={14} aria-hidden />
-              {t("exportCsv")}
-            </a>
-            <a
-              className="btn btn-outline btn-sm"
-              href={`/api/super-admin/reports?type=doctors&format=xlsx&locale=${locale}`}
-              download
-            >
-              <Download size={14} aria-hidden />
-              {t("exportExcel")}
-            </a>
-            <Button
-              size="sm"
-              onClick={() => {
-                setNewDoctor(emptyNewDoctor);
-                setCreateError("");
-                setShowPassword(false);
-                setCreating(true);
-              }}
-            >
+            {hasDoctors && (
+              <>
+                <a
+                  className="btn btn-outline btn-sm"
+                  href={`/api/super-admin/reports?type=doctors&format=csv&locale=${locale}`}
+                  download
+                >
+                  <Download size={14} aria-hidden />
+                  {t("exportCsv")}
+                </a>
+                <a
+                  className="btn btn-outline btn-sm"
+                  href={`/api/super-admin/reports?type=doctors&format=xlsx&locale=${locale}`}
+                  download
+                >
+                  <Download size={14} aria-hidden />
+                  {t("exportExcel")}
+                </a>
+              </>
+            )}
+            <Button size="sm" onClick={openCreate}>
               <UserPlus size={15} aria-hidden />
               {t("addDoctor")}
             </Button>
@@ -416,6 +433,7 @@ export function DoctorsManagement({
           caption={t("doctors")}
           searchText={(d) => `${d.full_name} ${d.email} ${d.university_id}`}
           searchPlaceholder={t("searchNameIdEmail")}
+          hideToolbar={!hasDoctors}
           filters={
             <>
               <select
@@ -444,11 +462,25 @@ export function DoctorsManagement({
             </>
           }
           empty={
-            <EmptyState
-              icon={GraduationCap}
-              title={doctors.length ? t("noMatches") : t("noDoctorsYet")}
-              description={doctors.length ? t("noMatchesHint") : t("noDoctorsHint")}
-            />
+            hasDoctors ? (
+              <EmptyState
+                icon={GraduationCap}
+                title={t("noMatches")}
+                description={t("noMatchesHint")}
+              />
+            ) : (
+              <EmptyState
+                icon={GraduationCap}
+                title={t("noDoctorsYet")}
+                description={t("noDoctorsHint")}
+                action={
+                  <Button onClick={openCreate}>
+                    <UserPlus size={15} aria-hidden />
+                    {t("addFirstDoctor")}
+                  </Button>
+                }
+              />
+            )
           }
           scopeNote={t("pageScopeNote")}
           footer={<Pagination page={currentPage} count={totalCount} query={query} />}
@@ -534,7 +566,12 @@ export function DoctorsManagement({
                 ))}
               </select>
             </FormField>
-            <FormField label={t("password")} htmlFor="new-doc-pass" className="wide" hint={t("doctorPasswordHint")}>
+            <FormField
+              label={t("password")}
+              htmlFor="new-doc-pass"
+              className="wide"
+              hint={t("doctorPasswordHint")}
+            >
               <div className="row row-nowrap" style={{ gap: 8 }}>
                 <div className="input-wrap grow">
                   <input
@@ -556,7 +593,11 @@ export function DoctorsManagement({
                     aria-label={t(showPassword ? "hidePassword" : "showPassword")}
                     aria-pressed={showPassword}
                   >
-                    {showPassword ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+                    {showPassword ? (
+                      <EyeOff size={16} aria-hidden />
+                    ) : (
+                      <Eye size={16} aria-hidden />
+                    )}
                   </button>
                 </div>
                 <Button type="button" variant="outline" onClick={generatePassword}>
@@ -701,7 +742,9 @@ export function DoctorsManagement({
         busy={submitting}
         tone={confirmToggle?.is_active ? "danger" : "primary"}
         title={confirmToggle?.is_active ? t("deactivateAccount") : t("activateAccount")}
-        description={confirmToggle?.is_active ? t("deactivateDoctorWarning") : t("activateAccountHint")}
+        description={
+          confirmToggle?.is_active ? t("deactivateDoctorWarning") : t("activateAccountHint")
+        }
         confirmLabel={confirmToggle?.is_active ? t("deactivate") : t("activate")}
       >
         {confirmToggle && (

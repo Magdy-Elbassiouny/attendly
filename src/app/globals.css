@@ -1669,7 +1669,7 @@ th.actions {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
-.card > .pagination:last-child {
+.card:not(.card-flush) > .pagination:last-child {
   margin: var(--space-5) calc(var(--space-6) * -1) calc(var(--space-6) * -1);
 }
 .pagination .row {
@@ -3389,7 +3389,7 @@ html[lang="ar"] .form-section-title {
   .card-footer {
     padding-inline: var(--space-4);
   }
-  .card > .pagination:last-child {
+  .card:not(.card-flush) > .pagination:last-child {
     margin-inline: calc(var(--space-4) * -1);
     margin-bottom: calc(var(--space-5) * -1);
   }

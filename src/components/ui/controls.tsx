@@ -29,7 +29,13 @@ export function StatusBadge({
 }) {
   const t = useTranslations();
   return (
-    <span className={cn("badge", STATUS_TONE[status] || "badge-neutral", live ? "badge-live" : "badge-dot")}>
+    <span
+      className={cn(
+        "badge",
+        STATUS_TONE[status] || "badge-neutral",
+        live ? "badge-live" : "badge-dot",
+      )}
+    >
       {label ?? t(status)}
     </span>
   );
@@ -117,6 +123,9 @@ export function Pagination({
   };
   const from = count === 0 ? 0 : page * pageSize + 1;
   const to = Math.min(count, (page + 1) * pageSize);
+  // Nothing to page through: an empty list shows its empty state instead.
+  if (count === 0 && page === 0) return null;
+  const singlePage = pages === 1 && page === 0;
   return (
     <nav className="pagination" aria-label={t("pagination")}>
       <span>
@@ -127,31 +136,35 @@ export function Pagination({
             total: String(count),
           })}
       </span>
-      <div className="row">
-        <span className="hide-sm">{t("pageOf", { page: String(page + 1), pages: String(pages) })}</span>
-        {page > 0 ? (
-          <Link className="btn btn-outline btn-sm" href={href(page - 1)} rel="prev">
-            <ChevronLeft size={14} className="flip-rtl" aria-hidden />
-            {t("previous")}
-          </Link>
-        ) : (
-          <span className="btn btn-outline btn-sm" aria-disabled="true">
-            <ChevronLeft size={14} className="flip-rtl" aria-hidden />
-            {t("previous")}
+      {!singlePage && (
+        <div className="row">
+          <span className="hide-sm">
+            {t("pageOf", { page: String(page + 1), pages: String(pages) })}
           </span>
-        )}
-        {(page + 1) * pageSize < count ? (
-          <Link className="btn btn-outline btn-sm" href={href(page + 1)} rel="next">
-            {t("next")}
-            <ChevronRight size={14} className="flip-rtl" aria-hidden />
-          </Link>
-        ) : (
-          <span className="btn btn-outline btn-sm" aria-disabled="true">
-            {t("next")}
-            <ChevronRight size={14} className="flip-rtl" aria-hidden />
-          </span>
-        )}
-      </div>
+          {page > 0 ? (
+            <Link className="btn btn-outline btn-sm" href={href(page - 1)} rel="prev">
+              <ChevronLeft size={14} className="flip-rtl" aria-hidden />
+              {t("previous")}
+            </Link>
+          ) : (
+            <span className="btn btn-outline btn-sm" aria-disabled="true">
+              <ChevronLeft size={14} className="flip-rtl" aria-hidden />
+              {t("previous")}
+            </span>
+          )}
+          {(page + 1) * pageSize < count ? (
+            <Link className="btn btn-outline btn-sm" href={href(page + 1)} rel="next">
+              {t("next")}
+              <ChevronRight size={14} className="flip-rtl" aria-hidden />
+            </Link>
+          ) : (
+            <span className="btn btn-outline btn-sm" aria-disabled="true">
+              {t("next")}
+              <ChevronRight size={14} className="flip-rtl" aria-hidden />
+            </span>
+          )}
+        </div>
+      )}
     </nav>
   );
 }

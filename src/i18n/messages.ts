@@ -485,7 +485,7 @@ export const en = {
   doctorsPageDescription: "{total} lecturer accounts",
   searchNameIdEmail: "Search name, ID or email…",
   noDoctorsYet: "No lecturers yet",
-  noDoctorsHint: "Lecturer accounts appear here once approved.",
+  noDoctorsHint: "Add a doctor with an email and password, then assign their courses. They can sign in right away.",
   noDepartment: "No department",
   noAssignedCoursesHint: "Assign a course below.",
   selectCourse: "Select a course…",
@@ -630,6 +630,7 @@ export const en = {
   academicInUse: "Can't delete: courses or people still use this item.",
   academicSaveFailed: "Couldn't save. The name may already exist.",
   academicsNote: "Items used by courses or accounts can be renamed but not deleted.",
+  addFirstDoctor: "Add the first doctor",
   errors: {
     EMAIL_DOMAIN_NOT_ALLOWED: "This email domain is not allowed. Add it in System settings first.",
     EMAIL_EXISTS: "An account with this email already exists.",
@@ -1145,7 +1146,7 @@ export const ar: typeof en = {
   doctorsPageDescription: "{total} حساب محاضر",
   searchNameIdEmail: "بحث بالاسم أو الرقم أو البريد…",
   noDoctorsYet: "لا يوجد محاضرون بعد",
-  noDoctorsHint: "تظهر حسابات المحاضرين هنا بعد اعتمادها.",
+  noDoctorsHint: "أضف محاضرًا بالبريد وكلمة السر، ثم أسند له مقرراته. يمكنه تسجيل الدخول فورًا.",
   noDepartment: "بدون قسم",
   noAssignedCoursesHint: "أسند مقررًا أدناه.",
   selectCourse: "اختر مقررًا…",
@@ -1290,6 +1291,7 @@ export const ar: typeof en = {
   academicInUse: "لا يمكن الحذف: توجد مقررات أو أشخاص مرتبطون بهذا العنصر.",
   academicSaveFailed: "تعذر الحفظ. ربما الاسم موجود بالفعل.",
   academicsNote: "العناصر المستخدمة في مقررات أو حسابات يمكن تعديل اسمها ولا يمكن حذفها.",
+  addFirstDoctor: "أضف أول محاضر",
   errors: {
     EMAIL_DOMAIN_NOT_ALLOWED: "نطاق البريد غير مسموح. أضفه من إعدادات النظام أولًا.",
     EMAIL_EXISTS: "يوجد حساب بهذا البريد بالفعل.",
