@@ -1727,6 +1727,10 @@ th.actions {
    9. Overlays: dialog & menu
    ========================================================================== */
 dialog.dialog {
+  /* Tailwind's reset zeroes margins; native modal dialogs need auto margins to center. */
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(520px, calc(100vw - 32px));
   max-height: min(86dvh, 760px);
   padding: 0;
