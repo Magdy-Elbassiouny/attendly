@@ -30,9 +30,8 @@ import { ReportView } from "@/features/reports/report-view";
 import { reportData } from "@/features/reports/data";
 import { EditRecord } from "@/features/admin/edit-record";
 import { Preferences } from "@/components/preferences";
-import { Empty } from "@/components/empty";
 import { Pagination, StatusBadge } from "@/components/ui/controls";
-import { Avatar, Card, PageHeader, Progress, StatCard, rateTone } from "@/components/ui/primitives";
+import { Avatar, Card, EmptyState, PageHeader, Progress, StatCard, rateTone } from "@/components/ui/primitives";
 import { en, ar } from "@/i18n/messages";
 import { formatDateTime, formatNumber, percent } from "@/lib/format";
 import type { Lecture, Role } from "@/types/domain";
@@ -307,7 +306,7 @@ export default async function Portal({
             </div>
           ) : (
             <Card>
-              <Empty
+              <EmptyState
                 icon={BookOpen}
                 title={t(role === "student" ? "noEnrollments" : "noAssignedCourses")}
                 description={t(role === "student" ? "enrollFirst" : "noAssignedCoursesHint")}
