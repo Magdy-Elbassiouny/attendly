@@ -58,6 +58,7 @@ const NAV: Record<Role, NavSection[]> = {
       id: "academics",
       label: "navAcademics",
       items: [
+        { path: "academics", label: "departments", icon: School },
         { path: "courses", label: "coursesAll", icon: BookOpen },
         { path: "lectures", label: "lectures", icon: CalendarDays },
         { path: "qr-sessions", label: "qrSessions", icon: QrCode },
