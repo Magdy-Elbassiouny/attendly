@@ -43,6 +43,8 @@ const codes = [
   "COURSE_ATTENDANCE_DISABLED",
   "ACCOUNT_DEACTIVATED",
   "REGISTRATION_DISABLED",
+  "EMAIL_DOMAIN_NOT_ALLOWED",
+  "EMAIL_EXISTS",
 ];
 export function apiError(error: unknown) {
   const message = error instanceof Error ? error.message : "SERVER_ERROR";

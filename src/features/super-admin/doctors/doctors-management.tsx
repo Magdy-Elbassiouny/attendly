@@ -2,7 +2,19 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { BookOpen, Download, Pencil, Plus, Power, Trash2, GraduationCap } from "lucide-react";
+import {
+  BookOpen,
+  Download,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  KeyRound,
+  Pencil,
+  Plus,
+  Power,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import { post } from "@/lib/http-client";
 import { toast } from "sonner";
 import { ResourceTable, type Column } from "@/components/data-table";
@@ -57,6 +69,69 @@ export function DoctorsManagement({
   const [editName, setEditName] = useState("");
   const [editUnivId, setEditUnivId] = useState("");
   const [editDeptId, setEditDeptId] = useState("");
+
+  const emptyNewDoctor = { full_name: "", email: "", university_id: "", department_id: "", password: "" };
+  const [creating, setCreating] = useState(false);
+  const [newDoctor, setNewDoctor] = useState(emptyNewDoctor);
+  const [showPassword, setShowPassword] = useState(false);
+  const [createError, setCreateError] = useState("");
+
+  function generatePassword() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%";
+    const bytes = crypto.getRandomValues(new Uint32Array(16));
+    const value = Array.from(bytes, (b) => chars[b % chars.length]).join("");
+    setNewDoctor((v) => ({ ...v, password: value }));
+    setShowPassword(true);
+  }
+
+  async function handleCreateDoctor(e: React.FormEvent) {
+    e.preventDefault();
+    setCreateError("");
+    if (newDoctor.password.length < 12) {
+      setCreateError("errors.passwordHint");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const result = await post<{ id: string }>("/api/super-admin/users", {
+        action: "create_doctor",
+        full_name: newDoctor.full_name,
+        email: newDoctor.email,
+        university_id: newDoctor.university_id,
+        department_id: newDoctor.department_id || null,
+        password: newDoctor.password,
+      });
+      const dept = departments.find((d) => d.id === newDoctor.department_id);
+      const email = newDoctor.email.trim().toLowerCase();
+      setDoctors((prev) => [
+        {
+          id: result.id,
+          full_name: newDoctor.full_name.trim(),
+          email,
+          university_id: newDoctor.university_id.trim(),
+          is_active: true,
+          department_id: newDoctor.department_id || null,
+          departments: dept ? { name: dept.name } : null,
+          assigned_courses: [],
+          student_count: 0,
+          total_lectures: 0,
+          last_activity: null,
+          created_at: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      toast.success(t("doctorCreated", { email }));
+      setCreating(false);
+      setNewDoctor(emptyNewDoctor);
+      setShowPassword(false);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "SERVER_ERROR";
+      const known = ["EMAIL_DOMAIN_NOT_ALLOWED", "EMAIL_EXISTS", "INVALID_INPUT", "RATE_LIMIT", "FORBIDDEN", "NETWORK_ERROR"];
+      setCreateError(known.includes(code) ? `errors.${code}` : "errors.SERVER_ERROR");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   function openEdit(doc: DoctorRecord) {
     setEditingDoctor(doc);
@@ -317,6 +392,18 @@ export function DoctorsManagement({
               <Download size={14} aria-hidden />
               {t("exportExcel")}
             </a>
+            <Button
+              size="sm"
+              onClick={() => {
+                setNewDoctor(emptyNewDoctor);
+                setCreateError("");
+                setShowPassword(false);
+                setCreating(true);
+              }}
+            >
+              <UserPlus size={15} aria-hidden />
+              {t("addDoctor")}
+            </Button>
           </>
         }
       />
@@ -367,6 +454,120 @@ export function DoctorsManagement({
           footer={<Pagination page={currentPage} count={totalCount} query={query} />}
         />
       </Card>
+
+      <Dialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        title={t("addDoctor")}
+        description={t("addDoctorHint")}
+        icon={UserPlus}
+        busy={submitting}
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCreating(false)} disabled={submitting}>
+              {t("cancelAction")}
+            </Button>
+            <Button type="submit" form="create-doctor" loading={submitting}>
+              <UserPlus size={15} aria-hidden />
+              {t("createDoctor")}
+            </Button>
+          </>
+        }
+      >
+        <form id="create-doctor" onSubmit={handleCreateDoctor} className="stack-sm">
+          {createError && (
+            <div className="alert alert-danger" role="alert">
+              {t(createError)}
+            </div>
+          )}
+          <div className="form-grid">
+            <FormField label={t("full_name")} htmlFor="new-doc-name">
+              <input
+                id="new-doc-name"
+                className="input"
+                required
+                minLength={2}
+                maxLength={120}
+                autoComplete="off"
+                value={newDoctor.full_name}
+                onChange={(e) => setNewDoctor((v) => ({ ...v, full_name: e.target.value }))}
+              />
+            </FormField>
+            <FormField label={t("email")} htmlFor="new-doc-email" hint={t("doctorEmailHint")}>
+              <input
+                id="new-doc-email"
+                className="input"
+                type="email"
+                required
+                dir="ltr"
+                autoComplete="off"
+                value={newDoctor.email}
+                onChange={(e) => setNewDoctor((v) => ({ ...v, email: e.target.value }))}
+              />
+            </FormField>
+            <FormField label={t("staffId")} htmlFor="new-doc-uid">
+              <input
+                id="new-doc-uid"
+                className="input"
+                required
+                minLength={2}
+                maxLength={40}
+                dir="ltr"
+                autoComplete="off"
+                value={newDoctor.university_id}
+                onChange={(e) => setNewDoctor((v) => ({ ...v, university_id: e.target.value }))}
+              />
+            </FormField>
+            <FormField label={t("department_id")} htmlFor="new-doc-dept" optional>
+              <select
+                id="new-doc-dept"
+                className="select"
+                value={newDoctor.department_id}
+                onChange={(e) => setNewDoctor((v) => ({ ...v, department_id: e.target.value }))}
+              >
+                <option value="">{t("noDepartment")}</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label={t("password")} htmlFor="new-doc-pass" className="wide" hint={t("doctorPasswordHint")}>
+              <div className="row row-nowrap" style={{ gap: 8 }}>
+                <div className="input-wrap grow">
+                  <input
+                    id="new-doc-pass"
+                    className="input"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={12}
+                    maxLength={128}
+                    dir="ltr"
+                    autoComplete="new-password"
+                    value={newDoctor.password}
+                    onChange={(e) => setNewDoctor((v) => ({ ...v, password: e.target.value }))}
+                  />
+                  <button
+                    type="button"
+                    className="input-action"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={t(showPassword ? "hidePassword" : "showPassword")}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+                  </button>
+                </div>
+                <Button type="button" variant="outline" onClick={generatePassword}>
+                  <KeyRound size={15} aria-hidden />
+                  {t("generatePassword")}
+                </Button>
+              </div>
+            </FormField>
+          </div>
+        </form>
+      </Dialog>
 
       <Dialog
         open={!!editingDoctor}

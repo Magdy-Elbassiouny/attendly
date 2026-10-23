@@ -3,6 +3,7 @@ import { z } from "zod";
 import { identity } from "@/lib/auth/session";
 import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
 import { uuid } from "@/lib/validation/schemas";
+import { serviceClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
@@ -12,6 +13,66 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const action = String(body.action || "");
+
+    if (action === "create_doctor") {
+      const parsed = z
+        .object({
+          full_name: z.string().trim().min(2).max(120),
+          email: z.email().trim().toLowerCase(),
+          university_id: z.string().trim().min(2).max(40),
+          department_id: uuid.nullable().optional(),
+          password: z.string().min(12).max(128),
+        })
+        .parse(body);
+
+      // Same domain policy the signup trigger enforces; checked first for a clear error.
+      const { data: settings } = await db
+        .from("system_settings")
+        .select("allowed_email_domains")
+        .eq("id", true)
+        .single();
+      const domain = parsed.email.split("@")[1];
+      if (!(settings?.allowed_email_domains || []).includes(domain)) {
+        throw new Error("EMAIL_DOMAIN_NOT_ALLOWED");
+      }
+
+      const admin = serviceClient();
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email: parsed.email,
+        password: parsed.password,
+        email_confirm: true,
+        user_metadata: {
+          full_name: parsed.full_name,
+          university_id: parsed.university_id,
+          ...(parsed.department_id ? { department_id: parsed.department_id } : {}),
+        },
+      });
+      if (createError || !created.user) {
+        throw new Error(
+          /already|registered|exists/i.test(createError?.message || "") ? "EMAIL_EXISTS" : "INVALID_INPUT",
+        );
+      }
+
+      // Promote through the audited role function; undo the account if that fails.
+      const { error: roleError } = await db.rpc("set_user_role", {
+        p_user: created.user.id,
+        p_role: "doctor",
+      });
+      if (roleError) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        throw new Error(roleError.message);
+      }
+
+      await db.from("audit_logs").insert({
+        actor_id: user.id,
+        action: "DOCTOR_CREATED",
+        resource: "profiles",
+        resource_id: created.user.id,
+        details: { email: parsed.email, full_name: parsed.full_name },
+      });
+
+      return NextResponse.json({ ok: true, id: created.user.id });
+    }
 
     if (action === "toggle_active") {
       const parsed = z.object({ user_id: uuid, active: z.boolean() }).parse(body);
