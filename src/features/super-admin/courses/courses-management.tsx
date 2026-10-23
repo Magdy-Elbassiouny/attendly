@@ -10,6 +10,7 @@ import { Card, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { FormField, Switch } from "@/components/ui/controls";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { CourseStudentsDialog } from "./course-students-dialog";
 import { formatNumber } from "@/lib/format";
 
 export interface CourseRecord {
@@ -18,7 +19,7 @@ export interface CourseRecord {
   name: string;
   attendance_enabled: boolean;
   department_id: string;
-  academic_level_id: string;
+  academic_level_id: string | null;
   term_id: string;
   departments: { name: string } | null;
   academic_levels: { name: string } | null;
@@ -51,6 +52,7 @@ export function CoursesManagement({
   const [editingCourse, setEditingCourse] = useState<CourseRecord | null>(null);
   const [managingDoctorsCourse, setManagingDoctorsCourse] = useState<CourseRecord | null>(null);
   const [deletingCourse, setDeletingCourse] = useState<CourseRecord | null>(null);
+  const [studentsCourse, setStudentsCourse] = useState<CourseRecord | null>(null);
   const [doctorToAssign, setDoctorToAssign] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export function CoursesManagement({
     setFormCode("");
     setFormName("");
     setFormDeptId(departments[0]?.id || "");
-    setFormLevelId(levels[0]?.id || "");
+    setFormLevelId("");
     setFormTermId(terms[0]?.id || "");
     setFormAttendanceEnabled(true);
     setShowCreateModal(true);
@@ -77,7 +79,7 @@ export function CoursesManagement({
     setFormCode(c.code);
     setFormName(c.name);
     setFormDeptId(c.department_id);
-    setFormLevelId(c.academic_level_id);
+    setFormLevelId(c.academic_level_id || "");
     setFormTermId(c.term_id);
     setFormAttendanceEnabled(c.attendance_enabled);
   }
@@ -122,7 +124,7 @@ export function CoursesManagement({
         code: formCode,
         name: formName,
         department_id: formDeptId,
-        academic_level_id: formLevelId,
+        academic_level_id: formLevelId || null,
         term_id: formTermId,
         attendance_enabled: formAttendanceEnabled,
       });
@@ -162,7 +164,7 @@ export function CoursesManagement({
         code: formCode,
         name: formName,
         department_id: formDeptId,
-        academic_level_id: formLevelId,
+        academic_level_id: formLevelId || null,
         term_id: formTermId,
         attendance_enabled: formAttendanceEnabled,
       });
@@ -178,7 +180,7 @@ export function CoursesManagement({
                 code: formCode,
                 name: formName,
                 department_id: formDeptId,
-                academic_level_id: formLevelId,
+                academic_level_id: formLevelId || null,
                 term_id: formTermId,
                 attendance_enabled: formAttendanceEnabled,
                 departments: selectedDept ? { name: selectedDept.name } : null,
@@ -300,7 +302,7 @@ export function CoursesManagement({
       cell: (c) => (
         <div style={{ minWidth: 0 }}>
           <span>{c.departments?.name || "—"}</span>
-          <span className="cell-sub">{c.academic_levels?.name || ""}</span>
+          <span className="cell-sub">{c.academic_levels?.name || t("allLevels")}</span>
         </div>
       ),
     },
@@ -324,7 +326,12 @@ export function CoursesManagement({
       label: t("totalStudents"),
       className: "num",
       sortValue: (c) => c.enrolled_count,
-      cell: (c) => n(c.enrolled_count),
+      cell: (c) => (
+        <Button variant="ghost" size="sm" onClick={() => setStudentsCourse(c)}>
+          <Users size={14} aria-hidden />
+          {n(c.enrolled_count)}
+        </Button>
+      ),
     },
     {
       id: "lectures",
@@ -522,10 +529,10 @@ export function CoursesManagement({
               <select
                 id="course-level"
                 className="select"
-                required
                 value={formLevelId}
                 onChange={(e) => setFormLevelId(e.target.value)}
               >
+                <option value="">{t("allLevels")}</option>
                 {levels.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.name}
@@ -626,6 +633,16 @@ export function CoursesManagement({
           </>
         )}
       </Dialog>
+
+      <CourseStudentsDialog
+        key={studentsCourse?.id ?? "closed"}
+        course={studentsCourse}
+        levels={levels}
+        onClose={() => setStudentsCourse(null)}
+        onCountChange={(courseId, count) =>
+          setCourses((prev) => prev.map((c) => (c.id === courseId ? { ...c, enrolled_count: count } : c)))
+        }
+      />
 
       <ConfirmDialog
         open={!!deletingCourse}
