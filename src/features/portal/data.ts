@@ -1,8 +1,10 @@
 import "server-only";
 import { identity } from "@/lib/auth/session";
+import { localizeRows, requestLocale } from "@/lib/localized";
 export async function portalData() {
   const auth = await identity();
   const { db } = auth;
+  const locale = await requestLocale();
   const results = await Promise.all([
     db.from("courses").select("*").order("name").limit(1000),
     db.from("departments").select("*").order("name").limit(1000),
@@ -14,9 +16,9 @@ export async function portalData() {
   return {
     ...auth,
     courses: results[0].data || [],
-    departments: results[1].data || [],
-    levels: results[2].data || [],
-    terms: results[3].data || [],
+    departments: localizeRows(results[1].data || [], locale),
+    levels: localizeRows(results[2].data || [], locale),
+    terms: localizeRows(results[3].data || [], locale),
     settings: results[4].data,
   };
 }

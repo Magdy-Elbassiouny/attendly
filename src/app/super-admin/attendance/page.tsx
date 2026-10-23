@@ -1,4 +1,5 @@
 import { requireSuperAdmin } from "@/lib/auth/session";
+import { localName, requestLocale } from "@/lib/localized";
 import {
   AttendanceAnalytics,
   type DepartmentRate,
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SuperAdminAttendancePage() {
   const { db } = await requireSuperAdmin();
+  const locale = await requestLocale();
 
   const [
     { data: settings },
@@ -18,8 +20,8 @@ export default async function SuperAdminAttendancePage() {
     { data: eligibleRecords },
   ] = await Promise.all([
     db.from("system_settings").select("low_attendance_threshold").eq("id", true).single(),
-    db.from("departments").select("id, name").order("name"),
-    db.from("courses").select("id, code, name, department_id, departments (name)").order("code"),
+    db.from("departments").select("id, name, name_en").order("name"),
+    db.from("courses").select("id, code, name, department_id, departments (name, name_en)").order("code"),
     db
       .from("attendance_records")
       .select(`
@@ -41,7 +43,7 @@ export default async function SuperAdminAttendancePage() {
           full_name,
           university_id,
           department_id,
-          departments (name)
+          departments (name, name_en)
         )
       `)
       .eq("lecture_sessions.state", "closed"),
@@ -120,14 +122,14 @@ export default async function SuperAdminAttendancePage() {
       id: string;
       full_name: string;
       university_id: string;
-      departments?: { name?: string } | null;
+      departments?: { name?: string; name_en?: string | null } | null;
     } | null;
     if (stu) {
       if (!studentMap[stu.id]) {
         studentMap[stu.id] = {
           full_name: stu.full_name,
           university_id: stu.university_id,
-          department_name: stu.departments?.name || "—",
+          department_name: localName(stu.departments, locale) || "—",
           total: 0,
           attended: 0,
           absent: 0,
@@ -148,7 +150,7 @@ export default async function SuperAdminAttendancePage() {
     const rate = denom > 0 ? Math.round((stats.attended * 100) / denom) : 0;
     return {
       id: d.id,
-      name: d.name,
+      name: localName(d, locale) || d.name,
       total_records: stats.total,
       attendance_rate: rate,
       present_count: stats.present,
@@ -159,13 +161,13 @@ export default async function SuperAdminAttendancePage() {
 
   const courseRates: CourseRate[] = (courses || []).map((c) => {
     const stats = courseMap[c.id];
-    const dept = c.departments as unknown as { name: string } | null;
+    const dept = c.departments as unknown as { name: string; name_en?: string | null } | null;
     const rate = stats && stats.total > 0 ? Math.round((stats.attended * 100) / stats.total) : null;
     return {
       id: c.id,
       code: c.code,
       name: c.name,
-      department_name: dept?.name || "—",
+      department_name: localName(dept, locale) || "—",
       total_lectures: stats ? stats.sessions.size : 0,
       attended_count: stats?.attended || 0,
       absent_count: stats?.absent || 0,

@@ -1,10 +1,12 @@
 import { requireSuperAdmin } from "@/lib/auth/session";
+import { localName, localizeRows, requestLocale } from "@/lib/localized";
 import { CoursesManagement, type CourseRecord } from "@/features/super-admin/courses/courses-management";
 
 export const dynamic = "force-dynamic";
 
 export default async function SuperAdminCoursesPage() {
   const { db } = await requireSuperAdmin();
+  const locale = await requestLocale();
 
   const [
     { data: courses },
@@ -26,14 +28,14 @@ export default async function SuperAdminCoursesPage() {
         department_id,
         academic_level_id,
         term_id,
-        departments (name),
-        academic_levels (name),
-        academic_terms (name)
+        departments (name, name_en),
+        academic_levels (name, name_en),
+        academic_terms (name, name_en)
       `)
       .order("code"),
-    db.from("departments").select("id, name").order("name"),
-    db.from("academic_levels").select("id, name").order("name"),
-    db.from("academic_terms").select("id, name").order("name"),
+    db.from("departments").select("id, name, name_en").order("name"),
+    db.from("academic_levels").select("id, name, name_en").order("name"),
+    db.from("academic_terms").select("id, name, name_en").order("name"),
     db
       .from("doctor_course_assignments")
       .select("course_id, doctor_id, profiles!doctor_course_assignments_doctor_id_fkey (id, full_name)"),
@@ -63,13 +65,13 @@ export default async function SuperAdminCoursesPage() {
 
   const courseRows: CourseRecord[] = (courses || []).map((c) => {
     const dept = c.departments as unknown as { name: string } | { name: string }[] | null;
-    const deptName = Array.isArray(dept) ? dept[0]?.name : dept?.name;
+    const deptName = localName(dept, locale);
 
     const lvl = c.academic_levels as unknown as { name: string } | { name: string }[] | null;
-    const lvlName = Array.isArray(lvl) ? lvl[0]?.name : lvl?.name;
+    const lvlName = localName(lvl, locale);
 
     const term = c.academic_terms as unknown as { name: string } | { name: string }[] | null;
-    const termName = Array.isArray(term) ? term[0]?.name : term?.name;
+    const termName = localName(term, locale);
 
     return {
       id: c.id,
@@ -91,9 +93,9 @@ export default async function SuperAdminCoursesPage() {
   return (
     <CoursesManagement
       initialCourses={courseRows}
-      departments={departments || []}
-      levels={levels || []}
-      terms={terms || []}
+      departments={localizeRows(departments || [], locale)}
+      levels={localizeRows(levels || [], locale)}
+      terms={localizeRows(terms || [], locale)}
       doctors={doctors || []}
     />
   );

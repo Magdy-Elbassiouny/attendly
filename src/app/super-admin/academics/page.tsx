@@ -7,9 +7,9 @@ export default async function SuperAdminAcademicsPage() {
   const { db } = await requireSuperAdmin();
 
   const [departments, levels, terms, courses, profiles] = await Promise.all([
-    db.from("departments").select("id, name").order("name"),
-    db.from("academic_levels").select("id, name").order("name"),
-    db.from("academic_terms").select("id, name, academic_year").order("name"),
+    db.from("departments").select("id, name, name_en").order("name"),
+    db.from("academic_levels").select("id, name, name_en").order("name"),
+    db.from("academic_terms").select("id, name, name_en, academic_year").order("name"),
     db.from("courses").select("department_id, academic_level_id, term_id").limit(5000),
     db.from("profiles").select("department_id, academic_level_id").limit(5000),
   ]);
@@ -21,7 +21,7 @@ export default async function SuperAdminAcademicsPage() {
     (key === "term_id" ? 0 : (profiles.data || []).filter((p) => p[key] === id).length);
 
   const withUsage = (
-    rows: { id: string; name: string; academic_year?: string }[],
+    rows: { id: string; name: string; name_en?: string | null; academic_year?: string }[],
     key: "department_id" | "academic_level_id" | "term_id",
   ): AcademicItem[] => rows.map((r) => ({ ...r, usage: usage(key, r.id) }));
 

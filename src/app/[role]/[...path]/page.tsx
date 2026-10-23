@@ -704,7 +704,11 @@ export default async function Portal({
                   />
                 </Card>
                 <ManageForm resource={group.resource} title={t("addRecord")} fields={group.fields} />
-                <EditRecord resource={group.resource} rows={group.rows} fields={group.fields} />
+                <EditRecord
+                  resource={group.resource}
+                  rows={group.rows.map((r) => ({ ...r, name: r.name_ar }))}
+                  fields={group.fields}
+                />
               </div>
             </section>
           ))}

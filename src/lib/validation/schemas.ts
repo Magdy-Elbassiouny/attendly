@@ -29,10 +29,11 @@ export const lectureSchema = z
   })
   .refine((v) => v.late_after_minutes <= v.duration_minutes);
 export const adminSchemas = {
-  departments: z.object({ name: z.string().trim().min(2).max(120) }),
-  academic_levels: z.object({ name: z.string().trim().min(1).max(120) }),
+  departments: z.object({ name: z.string().trim().min(2).max(120), name_en: z.string().trim().max(120).optional().transform((v) => (v === undefined ? undefined : v || null)), }),
+  academic_levels: z.object({ name: z.string().trim().min(1).max(120), name_en: z.string().trim().max(120).optional().transform((v) => (v === undefined ? undefined : v || null)), }),
   academic_terms: z.object({
     name: z.string().min(1).max(120),
+    name_en: z.string().trim().max(120).optional().transform((v) => (v === undefined ? undefined : v || null)),
     academic_year: z.string().min(4).max(20),
   }),
   courses: z.object({

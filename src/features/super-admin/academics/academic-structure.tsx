@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CalendarRange, Layers, Pencil, Plus, School, Trash2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { post } from "@/lib/http-client";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 export interface AcademicItem {
   id: string;
   name: string;
+  name_en?: string | null;
   academic_year?: string;
   usage: number;
 }
@@ -35,9 +36,9 @@ export function AcademicStructure({
     <div className="stack">
       <PageHeader eyebrow={t("navAcademics")} title={t("departments")} description={t("academicsDescription")} />
       <div className="grid grid-3">
-        <Section resource="departments" title={t("departmentsList")} icon={School} items={departments} placeholder={t("departmentPlaceholder")} />
-        <Section resource="academic_levels" title={t("academic_levels")} icon={Layers} items={levels} placeholder={t("levelPlaceholder")} />
-        <Section resource="academic_terms" title={t("academic_terms")} icon={CalendarRange} items={terms} placeholder={t("termPlaceholder")} withYear />
+        <Section resource="departments" title={t("departmentsList")} icon={School} items={departments} placeholder={t("departmentPlaceholder")} placeholderEn={t("departmentPlaceholderEn")} />
+        <Section resource="academic_levels" title={t("academic_levels")} icon={Layers} items={levels} placeholder={t("levelPlaceholder")} placeholderEn={t("levelPlaceholderEn")} />
+        <Section resource="academic_terms" title={t("academic_terms")} icon={CalendarRange} items={terms} placeholder={t("termPlaceholder")} placeholderEn={t("termPlaceholderEn")} withYear />
       </div>
       <p className="note">{t("academicsNote")}</p>
     </div>
@@ -50,6 +51,7 @@ function Section({
   icon: Icon,
   items,
   placeholder,
+  placeholderEn,
   withYear = false,
 }: {
   resource: Resource;
@@ -57,19 +59,24 @@ function Section({
   icon: LucideIcon;
   items: AcademicItem[];
   placeholder: string;
+  placeholderEn: string;
   withYear?: boolean;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
+  const shown = (item: AcademicItem) => (locale === "en" ? item.name_en || item.name : item.name);
   const defaultYear = (() => {
     const y = new Date().getFullYear();
     return `${y}/${y + 1}`;
   })();
   const [name, setName] = useState("");
+  const [nameEn, setNameEn] = useState("");
   const [year, setYear] = useState(defaultYear);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<AcademicItem | null>(null);
   const [editName, setEditName] = useState("");
+  const [editNameEn, setEditNameEn] = useState("");
   const [editYear, setEditYear] = useState("");
   const [deleting, setDeleting] = useState<AcademicItem | null>(null);
 
@@ -116,23 +123,39 @@ function Section({
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
-          save(withYear ? { name: name.trim(), academic_year: year.trim() } : { name: name.trim() }, () => setName(""));
+          const values: Record<string, string> = { name: name.trim(), name_en: nameEn.trim() };
+          if (withYear) values.academic_year = year.trim();
+          save(values, () => {
+            setName("");
+            setNameEn("");
+          });
         }}
       >
-        <div className="row row-nowrap" style={{ gap: 8 }}>
-          <input
-            className="input grow"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={placeholder}
-            aria-label={placeholder}
-            maxLength={120}
-            required
-          />
+        <input
+          className="input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={placeholder}
+          aria-label={t("arabicName")}
+          dir="rtl"
+          lang="ar"
+          maxLength={120}
+          required
+        />
+        <input
+          className="input"
+          value={nameEn}
+          onChange={(e) => setNameEn(e.target.value)}
+          placeholder={placeholderEn}
+          aria-label={t("englishName")}
+          dir="ltr"
+          lang="en"
+          maxLength={120}
+        />
+        <div className="row row-nowrap" style={{ gap: 8, justifyContent: "flex-end" }}>
           {withYear && (
             <input
-              className="input"
-              style={{ width: 120 }}
+              className="input grow"
               value={year}
               onChange={(e) => setYear(e.target.value)}
               aria-label={t("academic_year")}
@@ -157,10 +180,10 @@ function Section({
             <li key={item.id}>
               <span className="grow" style={{ minWidth: 0 }}>
                 <strong className="truncate" style={{ display: "block", fontWeight: 550 }}>
-                  {item.name}
+                  {shown(item)}
                 </strong>
                 <span className="text-xs muted">
-                  {[item.academic_year, item.usage ? t("usedBy", { count: String(item.usage) }) : t("notUsed")]
+                  {[locale === "en" ? (item.name_en ? item.name : "") : item.name_en, item.academic_year, item.usage ? t("usedBy", { count: String(item.usage) }) : t("notUsed")]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
@@ -168,11 +191,12 @@ function Section({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`${t("rename")}: ${item.name}`}
+                aria-label={`${t("rename")}: ${shown(item)}`}
                 title={t("rename")}
                 onClick={() => {
                   setEditing(item);
                   setEditName(item.name);
+                  setEditNameEn(item.name_en || "");
                   setEditYear(item.academic_year || defaultYear);
                 }}
               >
@@ -181,7 +205,7 @@ function Section({
               <Button
                 variant="destructive-ghost"
                 size="icon-sm"
-                aria-label={`${t("delete")}: ${item.name}`}
+                aria-label={`${t("delete")}: ${shown(item)}`}
                 title={item.usage ? t("academicInUse") : t("delete")}
                 disabled={item.usage > 0}
                 onClick={() => setDeleting(item)}
@@ -197,7 +221,7 @@ function Section({
         open={!!editing}
         onClose={() => setEditing(null)}
         title={t("rename")}
-        description={editing?.name}
+        description={editing ? shown(editing) : undefined}
         icon={Pencil}
         busy={busy}
         footer={
@@ -217,19 +241,41 @@ function Section({
           onSubmit={(e) => {
             e.preventDefault();
             if (!editing) return;
-            const values: Record<string, string> = { id: editing.id, name: editName.trim() };
+            const values: Record<string, string> = {
+              id: editing.id,
+              name: editName.trim(),
+              name_en: editNameEn.trim(),
+            };
             if (withYear) values.academic_year = editYear.trim();
             save(values, () => setEditing(null));
           }}
         >
-          <FormField label={t("name")} htmlFor={`edit-${resource}-name`}>
+          <FormField label={t("arabicName")} htmlFor={`edit-${resource}-name`}>
             <input
               id={`edit-${resource}-name`}
               className="input"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
+              dir="rtl"
+              lang="ar"
               maxLength={120}
               required
+            />
+          </FormField>
+          <FormField
+            label={t("englishName")}
+            htmlFor={`edit-${resource}-name-en`}
+            hint={t("englishNameHint")}
+            optional
+          >
+            <input
+              id={`edit-${resource}-name-en`}
+              className="input"
+              value={editNameEn}
+              onChange={(e) => setEditNameEn(e.target.value)}
+              dir="ltr"
+              lang="en"
+              maxLength={120}
             />
           </FormField>
           {withYear && (
@@ -260,7 +306,7 @@ function Section({
       >
         {deleting && (
           <div className="subject-box">
-            <strong>{deleting.name}</strong>
+            <strong>{shown(deleting)}</strong>
           </div>
         )}
       </ConfirmDialog>

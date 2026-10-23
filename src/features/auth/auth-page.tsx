@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { localizeRows, requestLocale } from "@/lib/localized";
 import { AuthForm } from "@/features/auth/auth-form";
 import { configured, supabase } from "@/lib/supabase/server";
 import { identity } from "@/lib/auth/session";
@@ -22,8 +23,8 @@ export default async function AuthPage({
   const [departments, levels] =
     db && mode === "register"
       ? await Promise.all([
-          db.from("departments").select("id,name").order("name"),
-          db.from("academic_levels").select("id,name").order("name"),
+          db.from("departments").select("id,name,name_en").order("name"),
+          db.from("academic_levels").select("id,name,name_en").order("name"),
         ])
       : [{ data: [] }, { data: [] }];
   const query = await searchParams;
@@ -31,8 +32,8 @@ export default async function AuthPage({
   return (
     <AuthForm
       mode={mode}
-      departments={departments.data || []}
-      levels={levels.data || []}
+      departments={localizeRows(departments.data || [], await requestLocale())}
+      levels={localizeRows(levels.data || [], await requestLocale())}
       next={query.next}
       initialError={mode === "login" && query.error === "UNAUTHENTICATED" ? "LINK_EXPIRED" : ""}
       quickAccounts={quickAccounts}

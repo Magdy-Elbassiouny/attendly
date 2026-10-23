@@ -1,4 +1,5 @@
 import { requireSuperAdmin } from "@/lib/auth/session";
+import { localName, localizeRows, requestLocale } from "@/lib/localized";
 import { DoctorsManagement, type DoctorRecord } from "@/features/super-admin/doctors/doctors-management";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,7 @@ export default async function SuperAdminDoctorsPage({
   searchParams: Promise<{ page?: string; search?: string; department?: string }>;
 }) {
   const { db } = await requireSuperAdmin();
+  const locale = await requestLocale();
   const query = await searchParams;
   const page = Math.max(0, parseInt(query.page || "0", 10));
   const pageSize = 25;
@@ -24,7 +26,7 @@ export default async function SuperAdminDoctorsPage({
       is_active,
       department_id,
       created_at,
-      departments (name)
+      departments (name, name_en)
     `,
       { count: "exact" },
     )
@@ -49,7 +51,7 @@ export default async function SuperAdminDoctorsPage({
     { data: allEnrollments },
   ] = await Promise.all([
     doctorsQuery.range(page * pageSize, page * pageSize + pageSize - 1),
-    db.from("departments").select("id, name").order("name"),
+    db.from("departments").select("id, name, name_en").order("name"),
     db.from("courses").select("id, code, name").order("code"),
     db
       .from("doctor_course_assignments")
@@ -95,7 +97,7 @@ export default async function SuperAdminDoctorsPage({
     }
 
     const dept = doc.departments as unknown as { name: string } | { name: string }[] | null;
-    const deptName = Array.isArray(dept) ? dept[0]?.name : dept?.name;
+    const deptName = localName(dept, locale);
 
     return {
       id: doc.id,
@@ -116,7 +118,7 @@ export default async function SuperAdminDoctorsPage({
   return (
     <DoctorsManagement
       initialDoctors={doctorRows}
-      departments={departments || []}
+      departments={localizeRows(departments || [], locale)}
       allCourses={allCourses || []}
       totalCount={count || 0}
       currentPage={page}

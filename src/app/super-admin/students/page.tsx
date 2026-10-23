@@ -1,4 +1,5 @@
 import { requireSuperAdmin } from "@/lib/auth/session";
+import { localName, localizeRows, requestLocale } from "@/lib/localized";
 import { StudentsManagement, type StudentRecord } from "@/features/super-admin/students/students-management";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,7 @@ export default async function SuperAdminStudentsPage({
   searchParams: Promise<{ page?: string; search?: string; department?: string; level?: string }>;
 }) {
   const { db } = await requireSuperAdmin();
+  const locale = await requestLocale();
   const query = await searchParams;
   const page = Math.max(0, parseInt(query.page || "0", 10));
   const pageSize = 25;
@@ -25,8 +27,8 @@ export default async function SuperAdminStudentsPage({
       department_id,
       academic_level_id,
       created_at,
-      departments (name),
-      academic_levels (name)
+      departments (name, name_en),
+      academic_levels (name, name_en)
     `,
       { count: "exact" },
     )
@@ -47,8 +49,8 @@ export default async function SuperAdminStudentsPage({
     { data: levels },
   ] = await Promise.all([
     studentsQuery.range(page * pageSize, page * pageSize + pageSize - 1),
-    db.from("departments").select("id, name").order("name"),
-    db.from("academic_levels").select("id, name").order("name"),
+    db.from("departments").select("id, name, name_en").order("name"),
+    db.from("academic_levels").select("id, name, name_en").order("name"),
   ]);
 
   const studentIds = (students || []).map((s) => s.id);
@@ -101,10 +103,10 @@ export default async function SuperAdminStudentsPage({
     const rate = eligibleTotal > 0 ? Math.round((attended * 100) / eligibleTotal) : null;
 
     const dept = stu.departments as unknown as { name: string } | { name: string }[] | null;
-    const deptName = Array.isArray(dept) ? dept[0]?.name : dept?.name;
+    const deptName = localName(dept, locale);
 
     const lvl = stu.academic_levels as unknown as { name: string } | { name: string }[] | null;
-    const lvlName = Array.isArray(lvl) ? lvl[0]?.name : lvl?.name;
+    const lvlName = localName(lvl, locale);
 
     return {
       id: stu.id,
@@ -128,8 +130,8 @@ export default async function SuperAdminStudentsPage({
   return (
     <StudentsManagement
       initialStudents={studentRows}
-      departments={departments || []}
-      levels={levels || []}
+      departments={localizeRows(departments || [], locale)}
+      levels={localizeRows(levels || [], locale)}
       totalCount={count || 0}
       currentPage={page}
       query={{ search: query.search, department: query.department, level: query.level }}

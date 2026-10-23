@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { localName } from "@/lib/localized";
 import ExcelJS from "exceljs";
 import { identity } from "@/lib/auth/session";
 import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
@@ -13,6 +14,7 @@ export async function GET(request: Request) {
     const type = url.searchParams.get("type") || "attendance_summary";
     const format = url.searchParams.get("format") || "json";
     const ar = url.searchParams.get("locale") === "ar";
+    const locale = ar ? "ar" : "en";
     const deptFilter = url.searchParams.get("department");
     const courseFilter = url.searchParams.get("course");
     const fromFilter = url.searchParams.get("from");
@@ -32,7 +34,7 @@ export async function GET(request: Request) {
           university_id,
           is_active,
           created_at,
-          departments (name)
+          departments (name, name_en)
         `)
         .eq("role", "doctor")
         .order("full_name");
@@ -62,7 +64,7 @@ export async function GET(request: Request) {
 
       rows = (doctors || []).map((d) => {
         const dept = d.departments as unknown as { name?: string } | { name?: string }[] | null;
-        const deptName = Array.isArray(dept) ? dept[0]?.name : dept?.name;
+        const deptName = localName(dept, locale);
         return [
           d.full_name,
           d.university_id,
@@ -84,8 +86,8 @@ export async function GET(request: Request) {
           email,
           is_active,
           created_at,
-          departments (name),
-          academic_levels (name)
+          departments (name, name_en),
+          academic_levels (name, name_en)
         `)
         .eq("role", "student")
         .order("full_name")
@@ -100,9 +102,9 @@ export async function GET(request: Request) {
 
       rows = (students || []).map((s) => {
         const dept = s.departments as unknown as { name?: string } | { name?: string }[] | null;
-        const deptName = Array.isArray(dept) ? dept[0]?.name : dept?.name;
+        const deptName = localName(dept, locale);
         const lvl = s.academic_levels as unknown as { name?: string } | { name?: string }[] | null;
-        const lvlName = Array.isArray(lvl) ? lvl[0]?.name : lvl?.name;
+        const lvlName = localName(lvl, locale);
         return [
           s.full_name,
           s.university_id,
@@ -122,9 +124,9 @@ export async function GET(request: Request) {
           code,
           name,
           attendance_enabled,
-          departments (name),
-          academic_levels (name),
-          academic_terms (name)
+          departments (name, name_en),
+          academic_levels (name, name_en),
+          academic_terms (name, name_en)
         `)
         .order("code");
 
@@ -153,11 +155,11 @@ export async function GET(request: Request) {
 
       rows = (courses || []).map((c) => {
         const dept = c.departments as unknown as { name?: string } | { name?: string }[] | null;
-        const deptName = Array.isArray(dept) ? dept[0]?.name : dept?.name;
+        const deptName = localName(dept, locale);
         const lvl = c.academic_levels as unknown as { name?: string } | { name?: string }[] | null;
-        const lvlName = Array.isArray(lvl) ? lvl[0]?.name : lvl?.name;
+        const lvlName = localName(lvl, locale);
         const term = c.academic_terms as unknown as { name?: string } | { name?: string }[] | null;
-        const termName = Array.isArray(term) ? term[0]?.name : term?.name;
+        const termName = localName(term, locale);
         return [
           c.code,
           c.name,
