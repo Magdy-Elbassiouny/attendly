@@ -41,7 +41,11 @@ async function initialize() {
     }
   }
   // Idempotent migrations added after a demo database may already have been seeded.
-  for (const file of ["202610230008_english_names.sql", "202610230009_phone_numbers.sql"])
+  for (const file of [
+    "202610230008_english_names.sql",
+    "202610230009_phone_numbers.sql",
+    "202610230010_self_university_id.sql",
+  ])
     await db.exec(await readFile(path.join(process.cwd(), "supabase/migrations", file), "utf8"));
   return db;
 }

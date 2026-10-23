@@ -19,7 +19,7 @@ export function SettingsView({ initialSettings }: { initialSettings: SystemSetti
   const [submitting, setSubmitting] = useState(false);
 
   const [universityName, setUniversityName] = useState(settings.university_name);
-  const [brandName, setBrandName] = useState(settings.brand_name || "Attendly");
+  const [brandName, setBrandName] = useState(settings.brand_name || "AttendX");
   const [timezone, setTimezone] = useState(settings.timezone || "Africa/Cairo");
   const [qrTtl, setQrTtl] = useState(settings.qr_ttl_seconds || 30);
   const [defaultDuration, setDefaultDuration] = useState(settings.default_session_duration_minutes || 60);
@@ -31,7 +31,7 @@ export function SettingsView({ initialSettings }: { initialSettings: SystemSetti
 
   const dirty =
     universityName !== settings.university_name ||
-    brandName !== (settings.brand_name || "Attendly") ||
+    brandName !== (settings.brand_name || "AttendX") ||
     timezone !== (settings.timezone || "Africa/Cairo") ||
     Number(qrTtl) !== (settings.qr_ttl_seconds || 30) ||
     Number(defaultDuration) !== (settings.default_session_duration_minutes || 60) ||

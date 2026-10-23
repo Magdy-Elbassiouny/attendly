@@ -148,9 +148,13 @@ export function AuthForm({
       </small>
     );
   };
+  const optionalFields = ["university_id"];
   const text = (f: string, type = "text", autoComplete = "off", extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label className={`field ${(f === "email" || f === "phone") && isRegister ? "wide" : ""}`} htmlFor={fid(f)}>
-      {t(f)}
+      <span>
+        {t(f)}
+        {optionalFields.includes(f) && <span className="optional"> · {t("optional")}</span>}
+      </span>
       <input
         id={fid(f)}
         type={type}
@@ -159,7 +163,7 @@ export function AuthForm({
         aria-describedby={errors[f] ? `${fid(f)}-error` : undefined}
         {...extra}
         {...register(f, {
-          required: true,
+          required: !optionalFields.includes(f),
           minLength: f === "full_name" || f === "university_id" ? 2 : 1,
           pattern:
             f === "email"

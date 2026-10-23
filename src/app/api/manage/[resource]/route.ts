@@ -13,9 +13,11 @@ export async function POST(
     const { db, user } = await identity(
       resource === "profile"
         ? undefined
-        : resource === "adjustments"
-          ? ["doctor", "admin"]
-          : ["admin"],
+        : resource === "my_university_id"
+          ? ["student"]
+          : resource === "adjustments"
+            ? ["doctor", "admin"]
+            : ["admin"],
     );
     await rateLimit(`manage:${user.id}`, 60);
     const input = await request.json();
@@ -33,6 +35,10 @@ export async function POST(
         p_name: v.full_name,
         p_locale: v.locale,
       });
+      if (error) throw new Error(error.message);
+    } else if (resource === "my_university_id") {
+      const v = z.object({ university_id: z.string().trim().min(2).max(40) }).parse(input);
+      const { error } = await db.rpc("set_my_university_id", { p_university_id: v.university_id });
       if (error) throw new Error(error.message);
     } else if (resource === "adjustments") {
       const v = z

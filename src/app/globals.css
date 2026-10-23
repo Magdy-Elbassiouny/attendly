@@ -632,7 +632,8 @@ input[type="datetime-local"] {
   font-weight: 550;
   color: var(--text);
 }
-.field-label .optional {
+.field-label .optional,
+.field .optional {
   font-weight: 400;
   color: var(--text-muted);
 }

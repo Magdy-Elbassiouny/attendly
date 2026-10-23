@@ -629,6 +629,15 @@ export default async function Portal({
               </dl>
             </div>
           </div>
+          {role === "student" && !profile.university_id && (
+            <div className="settings-section">
+              <div>
+                <h2>{t("addUniversityId")}</h2>
+                <p>{t("addUniversityIdHint")}</p>
+              </div>
+              <ManageForm resource="my_university_id" bare fields={[{ key: "university_id" }]} />
+            </div>
+          )}
           <div className="settings-section">
             <div>
               <h2>{t("profileDetails")}</h2>

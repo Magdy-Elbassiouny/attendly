@@ -1,7 +1,7 @@
 import { QrCode } from "lucide-react";
 import Link from "next/link";
 export function Brand({
-  name = "Attendly",
+  name = "AttendX",
   subtitle,
   href = "/",
 }: {

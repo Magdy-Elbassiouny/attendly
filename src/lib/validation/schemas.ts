@@ -13,7 +13,12 @@ export const loginSchema = z.object({
 export const registerSchema = z
   .object({
     full_name: z.string().trim().min(2).max(120),
-    university_id: z.string().trim().min(2).max(40),
+    // Optional at sign-up: students can add it later from their account.
+    university_id: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || (v.length >= 2 && v.length <= 40))
+      .optional(),
     phone,
     email: z.email(),
     password: z.string().min(12).max(128),

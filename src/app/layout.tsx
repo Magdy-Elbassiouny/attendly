@@ -6,7 +6,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
 export const metadata: Metadata = {
-  title: { default: "Attendly · Smart Attendance", template: "%s · Attendly" },
+  title: { default: "AttendX · Smart Attendance", template: "%s · AttendX" },
   description: "Secure university attendance for students and lecturers.",
   robots: { index: false, follow: false },
 };
