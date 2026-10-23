@@ -142,6 +142,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (action === "reset_device") {
+      const parsed = z.object({ user_id: uuid }).parse(body);
+      const { error } = await db.rpc("reset_student_device", { p_student: parsed.user_id });
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === "decide_device_request") {
+      const parsed = z.object({ request_id: uuid, approve: z.boolean() }).parse(body);
+      const { error } = await db.rpc("decide_device_request", {
+        p_request: parsed.request_id,
+        p_approve: parsed.approve,
+      });
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "assign_doctor_course") {
       const parsed = z.object({ doctor_id: uuid, course_id: uuid }).parse(body);
       const { error } = await db.from("doctor_course_assignments").insert({

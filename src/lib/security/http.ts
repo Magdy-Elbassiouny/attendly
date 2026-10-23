@@ -46,6 +46,8 @@ const codes = [
   "EMAIL_DOMAIN_NOT_ALLOWED",
   "EMAIL_EXISTS",
   "UNIVERSITY_ID_TAKEN",
+  "DEVICE_MISMATCH",
+  "DEVICE_IN_USE",
 ];
 export function apiError(error: unknown) {
   const message = error instanceof Error ? error.message : "SERVER_ERROR";

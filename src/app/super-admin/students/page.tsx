@@ -1,6 +1,10 @@
 import { requireSuperAdmin } from "@/lib/auth/session";
 import { localName, localizeRows, requestLocale } from "@/lib/localized";
-import { StudentsManagement, type StudentRecord } from "@/features/super-admin/students/students-management";
+import {
+  StudentsManagement,
+  type DeviceRequest,
+  type StudentRecord,
+} from "@/features/super-admin/students/students-management";
 
 export const dynamic = "force-dynamic";
 
@@ -48,13 +52,34 @@ export default async function SuperAdminStudentsPage({
     { data: students, count },
     { data: departments },
     { data: levels },
+    { data: pendingRequests },
+    { data: settings },
   ] = await Promise.all([
     studentsQuery.range(page * pageSize, page * pageSize + pageSize - 1),
     db.from("departments").select("id, name, name_en").order("name"),
     db.from("academic_levels").select("id, name, name_en").order("name"),
+    db
+      .from("device_change_requests")
+      .select(
+        "id, student_id, label, reason, created_at, profiles!device_change_requests_student_id_fkey (full_name, email, university_id)",
+      )
+      .eq("status", "pending")
+      .order("created_at")
+      .limit(200),
+    db.from("system_settings").select("timezone").eq("id", true).single(),
   ]);
 
   const studentIds = (students || []).map((s) => s.id);
+  const deviceStudentIds = [
+    ...new Set([...studentIds, ...(pendingRequests || []).map((r) => r.student_id)]),
+  ];
+  const { data: devices } = deviceStudentIds.length
+    ? await db
+        .from("student_devices")
+        .select("student_id, label, bound_at, last_seen_at")
+        .in("student_id", deviceStudentIds)
+    : { data: [] };
+  const deviceMap = new Map((devices || []).map((d) => [d.student_id, d]));
 
   const enrollmentsMap: Record<string, { id: string; code: string; name: string }[]> = {};
   const attendedMap: Record<string, number> = {};
@@ -115,6 +140,7 @@ export default async function SuperAdminStudentsPage({
       email: stu.email,
       university_id: stu.university_id,
       phone: stu.phone,
+      device: deviceMap.get(stu.id) || null,
       is_active: stu.is_active,
       department_id: stu.department_id,
       academic_level_id: stu.academic_level_id,
@@ -129,8 +155,27 @@ export default async function SuperAdminStudentsPage({
     };
   });
 
+  const deviceRequests: DeviceRequest[] = (pendingRequests || []).map((r) => {
+    const p = r.profiles as unknown as
+      | { full_name: string; email: string; university_id: string | null }
+      | null;
+    return {
+      id: r.id,
+      student_id: r.student_id,
+      full_name: p?.full_name || "—",
+      email: p?.email || "",
+      university_id: p?.university_id || null,
+      label: r.label,
+      reason: r.reason,
+      created_at: r.created_at,
+      current_label: deviceMap.get(r.student_id)?.label || null,
+    };
+  });
+
   return (
     <StudentsManagement
+      deviceRequests={deviceRequests}
+      timezone={settings?.timezone || "Africa/Cairo"}
       initialStudents={studentRows}
       departments={localizeRows(departments || [], locale)}
       levels={localizeRows(levels || [], locale)}

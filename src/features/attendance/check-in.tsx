@@ -12,6 +12,7 @@ import {
   ScanLine,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
   TimerOff,
   WifiOff,
   type LucideIcon,
@@ -79,6 +80,8 @@ export function CheckIn({
     COURSE_ATTENDANCE_DISABLED: { icon: Lock, tone: "warning", title: t("attendanceDisabledTitle"), body: t("errors.COURSE_ATTENDANCE_DISABLED") },
     UNAUTHENTICATED: { icon: ShieldAlert, tone: "danger", title: t("unauthorizedTitle"), body: t("errors.UNAUTHENTICATED") },
     RATE_LIMIT: { icon: Clock, tone: "warning", title: t("slowDownTitle"), body: t("errors.RATE_LIMIT"), retry: true },
+    DEVICE_MISMATCH: { icon: Smartphone, tone: "danger", title: t("deviceMismatchTitle"), body: t("errors.DEVICE_MISMATCH") },
+    DEVICE_IN_USE: { icon: Smartphone, tone: "danger", title: t("deviceInUseTitle"), body: t("errors.DEVICE_IN_USE") },
     NETWORK_ERROR: { icon: WifiOff, tone: "danger", title: t("connectionTitle"), body: t("errors.NETWORK_ERROR"), retry: true },
   };
   const failure = error ? (outcomes[error] ?? { icon: ShieldAlert, tone: "danger", title: t("errorTitle"), body: t("errors.SERVER_ERROR"), retry: true }) : null;
@@ -141,6 +144,7 @@ export function CheckIn({
             <span className="muted">{lecture.course}</span>
           </div>
         )}
+        {error === "DEVICE_MISMATCH" && <DeviceRequest />}
         <div className="row">
           {failure.retry && (
             <Button onClick={() => (lecture ? confirm() : setAttempt((v) => v + 1))} loading={busy}>
@@ -204,5 +208,64 @@ export function CheckIn({
         </div>
       )}
     </section>
+  );
+}
+
+/** Lets a student on a new phone ask the administration to move their account to it. */
+function DeviceRequest() {
+  const t = useTranslations(),
+    [reason, setReason] = useState(""),
+    [busy, setBusy] = useState(false),
+    [sent, setSent] = useState(false),
+    [error, setError] = useState("");
+  if (sent) {
+    return (
+      <p className="subject-box" role="status" style={{ width: "100%", textAlign: "start" }}>
+        {t("deviceRequestSent")}
+      </p>
+    );
+  }
+  return (
+    <form
+      className="stack-sm"
+      style={{ width: "100%", textAlign: "start" }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError("");
+        try {
+          await post("/api/attendance/device-request", { reason });
+          setSent(true);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "SERVER_ERROR");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label className="field">
+        <span>
+          {t("deviceRequestReason")}
+          <span className="optional"> · {t("optional")}</span>
+        </span>
+        <textarea
+          className="input"
+          rows={2}
+          maxLength={500}
+          value={reason}
+          placeholder={t("deviceRequestPlaceholder")}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </label>
+      {error && (
+        <small className="field-error" role="alert">
+          {t(`errors.${error}`)}
+        </small>
+      )}
+      <Button type="submit" loading={busy}>
+        <Smartphone size={16} aria-hidden />
+        {t("requestDeviceChange")}
+      </Button>
+    </form>
   );
 }

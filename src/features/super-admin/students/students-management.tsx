@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Download, Eye, Pencil, Power, Search, Users, X, BookOpen } from "lucide-react";
+import { Check, Download, Eye, Pencil, Power, Search, Smartphone, Users, X, BookOpen } from "lucide-react";
 import { post } from "@/lib/http-client";
 import { toast } from "sonner";
 import { ResourceTable, type Column } from "@/components/data-table";
@@ -25,8 +26,9 @@ export interface StudentRecord {
   id: string;
   full_name: string;
   email: string;
-  university_id: string;
+  university_id: string | null;
   phone: string | null;
+  device: { label: string | null; bound_at: string; last_seen_at: string } | null;
   is_active: boolean;
   department_id: string | null;
   academic_level_id: string | null;
@@ -40,7 +42,21 @@ export interface StudentRecord {
   created_at: string;
 }
 
+export interface DeviceRequest {
+  id: string;
+  student_id: string;
+  full_name: string;
+  email: string;
+  university_id: string | null;
+  label: string | null;
+  reason: string | null;
+  created_at: string;
+  current_label: string | null;
+}
+
 export function StudentsManagement({
+  deviceRequests = [],
+  timezone = "Africa/Cairo",
   initialStudents,
   departments,
   levels,
@@ -48,6 +64,8 @@ export function StudentsManagement({
   currentPage,
   query = {},
 }: {
+  deviceRequests?: DeviceRequest[];
+  timezone?: string;
   initialStudents: StudentRecord[];
   departments: { id: string; name: string }[];
   levels: { id: string; name: string }[];
@@ -66,6 +84,10 @@ export function StudentsManagement({
   const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(null);
   const [confirmToggle, setConfirmToggle] = useState<StudentRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const router = useRouter();
+  const [requests, setRequests] = useState<DeviceRequest[]>(deviceRequests);
+  const [confirmReset, setConfirmReset] = useState<StudentRecord | null>(null);
+  const [deciding, setDeciding] = useState<string | null>(null);
 
   const [editName, setEditName] = useState("");
   const [editUnivId, setEditUnivId] = useState("");
@@ -76,7 +98,7 @@ export function StudentsManagement({
   function openEdit(stu: StudentRecord) {
     setEditingStudent(stu);
     setEditName(stu.full_name);
-    setEditUnivId(stu.university_id);
+    setEditUnivId(stu.university_id || "");
     setEditPhone(stu.phone || "");
     setEditDeptId(stu.department_id || "");
     setEditLevelId(stu.academic_level_id || "");
@@ -102,6 +124,41 @@ export function StudentsManagement({
     }
   }
 
+  async function handleResetDevice(stu: StudentRecord) {
+    setSubmitting(true);
+    try {
+      await post("/api/super-admin/users", { action: "reset_device", user_id: stu.id });
+      setStudents((prev) => prev.map((s) => (s.id === stu.id ? { ...s, device: null } : s)));
+      setSelectedStudent((cur) => (cur && cur.id === stu.id ? { ...cur, device: null } : cur));
+      setRequests((prev) => prev.filter((r) => r.student_id !== stu.id));
+      toast.success(t("deviceReset"));
+      setConfirmReset(null);
+    } catch {
+      toast.error(t("errors.SERVER_ERROR"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleDecide(request: DeviceRequest, approve: boolean) {
+    setDeciding(request.id);
+    try {
+      await post("/api/super-admin/users", {
+        action: "decide_device_request",
+        request_id: request.id,
+        approve,
+      });
+      setRequests((prev) => prev.filter((r) => r.id !== request.id));
+      toast.success(approve ? t("deviceRequestApproved") : t("deviceRequestRejected"));
+      router.refresh();
+    } catch (e) {
+      const code = e instanceof Error ? e.message : "SERVER_ERROR";
+      toast.error(t(`errors.${code === "DEVICE_IN_USE" ? code : "SERVER_ERROR"}`));
+    } finally {
+      setDeciding(null);
+    }
+  }
+
   async function handleSaveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editingStudent) return;
@@ -111,7 +168,7 @@ export function StudentsManagement({
         action: "update_profile",
         user_id: editingStudent.id,
         full_name: editName,
-        university_id: editUnivId,
+        university_id: editUnivId.trim() || undefined,
         phone: editPhone,
         department_id: editDeptId || null,
         academic_level_id: editLevelId || null,
@@ -124,7 +181,7 @@ export function StudentsManagement({
             ? {
                 ...s,
                 full_name: editName,
-                university_id: editUnivId,
+                university_id: editUnivId.trim() || null,
                 phone: editPhone.replace(/[\s-]/g, "") || null,
                 department_id: editDeptId || null,
                 academic_level_id: editLevelId || null,
@@ -175,7 +232,12 @@ export function StudentsManagement({
       header: t("university_id"),
       label: t("university_id"),
       sortValue: (s) => s.university_id,
-      cell: (s) => <span className="code-tag">{s.university_id}</span>,
+      cell: (s) =>
+        s.university_id ? (
+          <span className="code-tag">{s.university_id}</span>
+        ) : (
+          <span className="subtle">—</span>
+        ),
     },
     {
       id: "dept",
@@ -319,13 +381,67 @@ export function StudentsManagement({
         </Alert>
       )}
 
+      {requests.length > 0 && (
+        <Card
+          flush
+          title={t("deviceRequests")}
+          description={t("deviceRequestsHint")}
+          action={<span className="badge badge-warning num">{n(requests.length)}</span>}
+        >
+          <ul className="list">
+            {requests.map((r) => (
+              <li key={r.id}>
+                <Avatar name={r.full_name} />
+                <span className="grow" style={{ minWidth: 0 }}>
+                  <strong className="truncate" style={{ display: "block", fontWeight: 550 }}>
+                    {r.full_name}
+                  </strong>
+                  <span className="text-xs muted" style={{ display: "block" }}>
+                    {[r.university_id, r.email].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="text-sm" style={{ display: "block", marginTop: 4 }}>
+                    {t("currentDevice")}: {r.current_label || "—"} → {t("requestedDevice")}: {r.label || "—"}
+                  </span>
+                  {r.reason && (
+                    <span className="text-sm muted" style={{ display: "block" }}>
+                      “{r.reason}”
+                    </span>
+                  )}
+                  <span className="text-xs subtle" style={{ display: "block" }}>
+                    {formatDateTime(r.created_at, locale, timezone, { dateStyle: "medium", timeStyle: "short" })}
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  loading={deciding === r.id}
+                  disabled={!!deciding}
+                  onClick={() => handleDecide(r, true)}
+                >
+                  <Check size={14} aria-hidden />
+                  {t("approve")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive-ghost"
+                  disabled={!!deciding}
+                  onClick={() => handleDecide(r, false)}
+                >
+                  <X size={14} aria-hidden />
+                  {t("reject")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card flush>
         <ResourceTable
           columns={columns}
           rows={filtered}
           rowKey={(s) => s.id}
           caption={t("students")}
-          searchText={(s) => `${s.full_name} ${s.email} ${s.university_id} ${s.phone || ""}`}
+          searchText={(s) => `${s.full_name} ${s.email} ${s.university_id || ""} ${s.phone || ""}`}
           searchPlaceholder={t("searchNameIdEmail")}
           filters={
             <>
@@ -407,7 +523,7 @@ export function StudentsManagement({
             <dl className="kv">
               <div>
                 <dt>{t("university_id")}</dt>
-                <dd>{selectedStudent.university_id}</dd>
+                <dd>{selectedStudent.university_id || "—"}</dd>
               </div>
               <div>
                 <dt>{t("phone")}</dt>
@@ -441,6 +557,34 @@ export function StudentsManagement({
                 <dd>{formatDateTime(selectedStudent.created_at, locale, "UTC", { dateStyle: "medium" })}</dd>
               </div>
             </dl>
+            <div className="subject-box" style={{ textAlign: "start" }}>
+              <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
+                <span style={{ minWidth: 0 }}>
+                  <strong className="row" style={{ gap: 6 }}>
+                    <Smartphone size={15} aria-hidden />
+                    {t("linkedDevice")}
+                  </strong>
+                  <span className="text-sm muted" style={{ display: "block" }}>
+                    {selectedStudent.device
+                      ? `${selectedStudent.device.label || "—"} · ${t("deviceLinkedSince", {
+                          date: formatDateTime(selectedStudent.device.bound_at, locale, timezone, {
+                            dateStyle: "medium",
+                          }),
+                          last: formatDateTime(selectedStudent.device.last_seen_at, locale, timezone, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }),
+                        })}`
+                      : t("noLinkedDevice")}
+                  </span>
+                </span>
+                {selectedStudent.device && (
+                  <Button variant="outline" size="sm" onClick={() => setConfirmReset(selectedStudent)}>
+                    {t("resetDevice")}
+                  </Button>
+                )}
+              </div>
+            </div>
             <dl className="live-card-metrics">
               <div className="metric-tile">
                 <dt>{t("attended")}</dt>
@@ -506,7 +650,6 @@ export function StudentsManagement({
             <input
               id="stu-uid"
               className="input"
-              required
               minLength={2}
               value={editUnivId}
               onChange={(e) => setEditUnivId(e.target.value)}
@@ -575,8 +718,25 @@ export function StudentsManagement({
           <div className="subject-box">
             <strong>{confirmToggle.full_name}</strong>
             <span className="muted">
-              {confirmToggle.university_id} · {confirmToggle.email}
+              {[confirmToggle.university_id, confirmToggle.email].filter(Boolean).join(" · ")}
             </span>
+          </div>
+        )}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={!!confirmReset}
+        onClose={() => setConfirmReset(null)}
+        onConfirm={() => confirmReset && handleResetDevice(confirmReset)}
+        busy={submitting}
+        title={t("resetDevice")}
+        description={t("resetDeviceConfirm")}
+        confirmLabel={t("resetDevice")}
+      >
+        {confirmReset && (
+          <div className="subject-box">
+            <strong>{confirmReset.full_name}</strong>
+            <span className="muted">{confirmReset.device?.label || "—"}</span>
           </div>
         )}
       </ConfirmDialog>
