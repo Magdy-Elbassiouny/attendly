@@ -1,5 +1,10 @@
 import { z } from "zod";
 export const uuid = z.string().uuid();
+/** Mobile number: spaces and dashes are ignored; 8–15 digits with an optional leading +. */
+export const phone = z
+  .string()
+  .transform((v) => v.replace(/[\s-]/g, ""))
+  .pipe(z.string().regex(/^\+?[0-9]{8,15}$/));
 export const loginSchema = z.object({
   email: z.email(),
   password: z.string().min(1),
@@ -9,6 +14,7 @@ export const registerSchema = z
   .object({
     full_name: z.string().trim().min(2).max(120),
     university_id: z.string().trim().min(2).max(40),
+    phone,
     email: z.email(),
     password: z.string().min(12).max(128),
     confirm_password: z.string(),

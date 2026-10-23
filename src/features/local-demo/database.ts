@@ -40,10 +40,9 @@ async function initialize() {
       throw e;
     }
   }
-  // Idempotent columns added after a demo database may already have been seeded.
-  await db.exec(
-    await readFile(path.join(process.cwd(), "supabase/migrations/202610230008_english_names.sql"), "utf8"),
-  );
+  // Idempotent migrations added after a demo database may already have been seeded.
+  for (const file of ["202610230008_english_names.sql", "202610230009_phone_numbers.sql"])
+    await db.exec(await readFile(path.join(process.cwd(), "supabase/migrations", file), "utf8"));
   return db;
 }
 async function seed(db: PGlite, cfg: Configuration) {

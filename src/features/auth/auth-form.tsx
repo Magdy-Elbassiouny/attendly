@@ -138,7 +138,9 @@ export function AuthForm({
             ? "errors.required"
             : f === "email"
               ? "errors.invalidEmail"
-              : "errors.validation";
+              : f === "phone"
+                ? "errors.invalidPhone"
+                : "errors.validation";
     return (
       <small id={`${fid(f)}-error`}>
         <AlertCircle size={12} aria-hidden />
@@ -147,7 +149,7 @@ export function AuthForm({
     );
   };
   const text = (f: string, type = "text", autoComplete = "off", extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <label className={`field ${f === "email" && isRegister ? "wide" : ""}`} htmlFor={fid(f)}>
+    <label className={`field ${(f === "email" || f === "phone") && isRegister ? "wide" : ""}`} htmlFor={fid(f)}>
       {t(f)}
       <input
         id={fid(f)}
@@ -159,7 +161,12 @@ export function AuthForm({
         {...register(f, {
           required: true,
           minLength: f === "full_name" || f === "university_id" ? 2 : 1,
-          pattern: f === "email" ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/ : undefined,
+          pattern:
+            f === "email"
+              ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+              : f === "phone"
+                ? /^\+?[0-9\s-]{8,20}$/
+                : undefined,
         })}
       />
       {fieldError(f)}
@@ -307,6 +314,7 @@ export function AuthForm({
                       {text("full_name", "text", "name")}
                       {text("university_id", "text", "off", { dir: "ltr" })}
                       {text("email", "email", "email", { dir: "ltr", inputMode: "email" })}
+                      {text("phone", "tel", "tel", { dir: "ltr", inputMode: "tel", placeholder: t("phonePlaceholder") })}
                       {select("department_id", departments)}
                       {select("academic_level_id", levels)}
                     </div>

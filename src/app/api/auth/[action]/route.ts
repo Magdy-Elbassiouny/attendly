@@ -52,7 +52,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (action === "register") {
       const parsed = registerSchema.safeParse(input);
       if (!parsed.success) throw new Error("INVALID_INPUT");
-      const { email, password, full_name, university_id, department_id, academic_level_id } =
+      const { email, password, full_name, university_id, phone, department_id, academic_level_id } =
         parsed.data;
       const domains = (process.env.UNIVERSITY_EMAIL_DOMAINS || "")
         .split(",")
@@ -68,7 +68,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         password,
         options: {
           emailRedirectTo: `${base}/auth/callback`,
-          data: { full_name, university_id, department_id, academic_level_id },
+          data: { full_name, university_id, phone, department_id, academic_level_id },
         },
       });
       if (error) throw new Error("INVALID_INPUT");

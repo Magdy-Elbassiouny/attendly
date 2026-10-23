@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { identity } from "@/lib/auth/session";
 import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
-import { uuid } from "@/lib/validation/schemas";
+import { phone, uuid } from "@/lib/validation/schemas";
 import { serviceClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
         .object({
           full_name: z.string().trim().min(2).max(120),
           email: z.email().trim().toLowerCase(),
-          university_id: z.string().trim().min(2).max(40),
+          phone,
           department_id: uuid.nullable().optional(),
           password: z.string().min(12).max(128),
         })
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
         email_confirm: true,
         user_metadata: {
           full_name: parsed.full_name,
-          university_id: parsed.university_id,
+          phone: parsed.phone,
           ...(parsed.department_id ? { department_id: parsed.department_id } : {}),
         },
       });
@@ -104,7 +104,8 @@ export async function POST(request: Request) {
         .object({
           user_id: uuid,
           full_name: z.string().trim().min(2).max(120),
-          university_id: z.string().trim().min(2).max(40),
+          university_id: z.string().trim().min(2).max(40).optional(),
+          phone: phone.or(z.literal("")).optional(),
           department_id: uuid.nullable().optional(),
           academic_level_id: uuid.nullable().optional(),
         })
@@ -121,7 +122,8 @@ export async function POST(request: Request) {
         .from("profiles")
         .update({
           full_name: parsed.full_name,
-          university_id: parsed.university_id,
+          ...(parsed.university_id !== undefined ? { university_id: parsed.university_id } : {}),
+          ...(parsed.phone !== undefined ? { phone: parsed.phone || null } : {}),
           department_id: parsed.department_id || null,
           academic_level_id: parsed.academic_level_id || null,
         })

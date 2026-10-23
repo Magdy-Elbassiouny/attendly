@@ -31,7 +31,7 @@ export async function GET(request: Request) {
           id,
           full_name,
           email,
-          university_id,
+          phone,
           is_active,
           created_at,
           departments (name, name_en)
@@ -59,15 +59,15 @@ export async function GET(request: Request) {
       }
 
       headers = ar
-        ? ["الاسم", "الرقم الوظيفي", "البريد الإلكتروني", "القسم", "المقررات المسندة", "المحاضرات المنفذة", "الحالة"]
-        : ["Name", "University ID", "Email", "Department", "Assigned Courses", "Total Lectures", "Status"];
+        ? ["الاسم", "رقم المحمول", "البريد الإلكتروني", "القسم", "المقررات المسندة", "المحاضرات المنفذة", "الحالة"]
+        : ["Name", "Mobile number", "Email", "Department", "Assigned Courses", "Total Lectures", "Status"];
 
       rows = (doctors || []).map((d) => {
         const dept = d.departments as unknown as { name?: string } | { name?: string }[] | null;
         const deptName = localName(dept, locale);
         return [
           d.full_name,
-          d.university_id,
+          d.phone || "—",
           d.email,
           deptName || "—",
           courseCountMap[d.id] || 0,

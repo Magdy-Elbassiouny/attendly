@@ -22,7 +22,7 @@ export default async function SuperAdminDoctorsPage({
       id,
       full_name,
       email,
-      university_id,
+      phone,
       is_active,
       department_id,
       created_at,
@@ -38,7 +38,7 @@ export default async function SuperAdminDoctorsPage({
   }
   if (query.search) {
     doctorsQuery = doctorsQuery.or(
-      `full_name.ilike.%${query.search}%,email.ilike.%${query.search}%,university_id.ilike.%${query.search}%`,
+      `full_name.ilike.%${query.search}%,email.ilike.%${query.search}%,phone.ilike.%${query.search}%`,
     );
   }
 
@@ -103,7 +103,7 @@ export default async function SuperAdminDoctorsPage({
       id: doc.id,
       full_name: doc.full_name,
       email: doc.email,
-      university_id: doc.university_id,
+      phone: doc.phone,
       is_active: doc.is_active,
       department_id: doc.department_id,
       departments: deptName ? { name: deptName } : null,

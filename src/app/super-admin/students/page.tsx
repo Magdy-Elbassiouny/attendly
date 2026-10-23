@@ -23,6 +23,7 @@ export default async function SuperAdminStudentsPage({
       full_name,
       email,
       university_id,
+      phone,
       is_active,
       department_id,
       academic_level_id,
@@ -39,7 +40,7 @@ export default async function SuperAdminStudentsPage({
   if (query.level) studentsQuery = studentsQuery.eq("academic_level_id", query.level);
   if (query.search) {
     studentsQuery = studentsQuery.or(
-      `full_name.ilike.%${query.search}%,email.ilike.%${query.search}%,university_id.ilike.%${query.search}%`,
+      `full_name.ilike.%${query.search}%,email.ilike.%${query.search}%,university_id.ilike.%${query.search}%,phone.ilike.%${query.search}%`,
     );
   }
 
@@ -113,6 +114,7 @@ export default async function SuperAdminStudentsPage({
       full_name: stu.full_name,
       email: stu.email,
       university_id: stu.university_id,
+      phone: stu.phone,
       is_active: stu.is_active,
       department_id: stu.department_id,
       academic_level_id: stu.academic_level_id,

@@ -28,7 +28,7 @@ export interface DoctorRecord {
   id: string;
   full_name: string;
   email: string;
-  university_id: string;
+  phone: string | null;
   is_active: boolean;
   department_id: string | null;
   departments: { name: string } | null;
@@ -67,13 +67,13 @@ export function DoctorsManagement({
   const [submitting, setSubmitting] = useState(false);
 
   const [editName, setEditName] = useState("");
-  const [editUnivId, setEditUnivId] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [editDeptId, setEditDeptId] = useState("");
 
   const emptyNewDoctor = {
     full_name: "",
     email: "",
-    university_id: "",
+    phone: "",
     department_id: "",
     password: "",
   };
@@ -103,7 +103,7 @@ export function DoctorsManagement({
         action: "create_doctor",
         full_name: newDoctor.full_name,
         email: newDoctor.email,
-        university_id: newDoctor.university_id,
+        phone: newDoctor.phone,
         department_id: newDoctor.department_id || null,
         password: newDoctor.password,
       });
@@ -114,7 +114,7 @@ export function DoctorsManagement({
           id: result.id,
           full_name: newDoctor.full_name.trim(),
           email,
-          university_id: newDoctor.university_id.trim(),
+          phone: newDoctor.phone.replace(/[\s-]/g, ""),
           is_active: true,
           department_id: newDoctor.department_id || null,
           departments: dept ? { name: dept.name } : null,
@@ -149,7 +149,7 @@ export function DoctorsManagement({
   function openEdit(doc: DoctorRecord) {
     setEditingDoctor(doc);
     setEditName(doc.full_name);
-    setEditUnivId(doc.university_id);
+    setEditPhone(doc.phone || "");
     setEditDeptId(doc.department_id || "");
   }
 
@@ -182,7 +182,7 @@ export function DoctorsManagement({
         action: "update_profile",
         user_id: editingDoctor.id,
         full_name: editName,
-        university_id: editUnivId,
+        phone: editPhone,
         department_id: editDeptId || null,
       });
       const selectedDept = departments.find((d) => d.id === editDeptId);
@@ -192,7 +192,7 @@ export function DoctorsManagement({
             ? {
                 ...d,
                 full_name: editName,
-                university_id: editUnivId,
+                phone: editPhone.replace(/[\s-]/g, "") || null,
                 department_id: editDeptId || null,
                 departments: selectedDept ? { name: selectedDept.name } : null,
               }
@@ -286,11 +286,18 @@ export function DoctorsManagement({
       ),
     },
     {
-      id: "uid",
-      header: t("university_id"),
-      label: t("university_id"),
-      sortValue: (d) => d.university_id,
-      cell: (d) => <span className="code-tag">{d.university_id}</span>,
+      id: "phone",
+      header: t("phone"),
+      label: t("phone"),
+      sortValue: (d) => d.phone,
+      cell: (d) =>
+        d.phone ? (
+          <a className="code-tag" href={`tel:${d.phone}`} dir="ltr">
+            {d.phone}
+          </a>
+        ) : (
+          <span className="subtle">—</span>
+        ),
     },
     {
       id: "dept",
@@ -431,8 +438,8 @@ export function DoctorsManagement({
           rows={filtered}
           rowKey={(d) => d.id}
           caption={t("doctors")}
-          searchText={(d) => `${d.full_name} ${d.email} ${d.university_id}`}
-          searchPlaceholder={t("searchNameIdEmail")}
+          searchText={(d) => `${d.full_name} ${d.email} ${d.phone || ""}`}
+          searchPlaceholder={t("searchNamePhoneEmail")}
           hideToolbar={!hasDoctors}
           filters={
             <>
@@ -538,17 +545,20 @@ export function DoctorsManagement({
                 onChange={(e) => setNewDoctor((v) => ({ ...v, email: e.target.value }))}
               />
             </FormField>
-            <FormField label={t("staffId")} htmlFor="new-doc-uid">
+            <FormField label={t("phone")} htmlFor="new-doc-phone">
               <input
-                id="new-doc-uid"
+                id="new-doc-phone"
                 className="input"
+                type="tel"
+                inputMode="tel"
                 required
-                minLength={2}
-                maxLength={40}
+                pattern="\+?[0-9\s\-]{8,20}"
+                title={t("errors.invalidPhone")}
+                placeholder={t("phonePlaceholder")}
                 dir="ltr"
                 autoComplete="off"
-                value={newDoctor.university_id}
-                onChange={(e) => setNewDoctor((v) => ({ ...v, university_id: e.target.value }))}
+                value={newDoctor.phone}
+                onChange={(e) => setNewDoctor((v) => ({ ...v, phone: e.target.value }))}
               />
             </FormField>
             <FormField label={t("department_id")} htmlFor="new-doc-dept" optional>
@@ -638,14 +648,18 @@ export function DoctorsManagement({
               onChange={(e) => setEditName(e.target.value)}
             />
           </FormField>
-          <FormField label={t("university_id")} htmlFor="doc-uid">
+          <FormField label={t("phone")} htmlFor="doc-phone">
             <input
-              id="doc-uid"
+              id="doc-phone"
               className="input"
-              required
-              minLength={2}
-              value={editUnivId}
-              onChange={(e) => setEditUnivId(e.target.value)}
+              type="tel"
+              inputMode="tel"
+              pattern="\+?[0-9\s\-]{8,20}"
+              title={t("errors.invalidPhone")}
+              placeholder={t("phonePlaceholder")}
+              dir="ltr"
+              value={editPhone}
+              onChange={(e) => setEditPhone(e.target.value)}
             />
           </FormField>
           <FormField label={t("department_id")} htmlFor="doc-dept" optional>

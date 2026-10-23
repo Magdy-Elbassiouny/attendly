@@ -26,6 +26,7 @@ export interface StudentRecord {
   full_name: string;
   email: string;
   university_id: string;
+  phone: string | null;
   is_active: boolean;
   department_id: string | null;
   academic_level_id: string | null;
@@ -68,6 +69,7 @@ export function StudentsManagement({
 
   const [editName, setEditName] = useState("");
   const [editUnivId, setEditUnivId] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [editDeptId, setEditDeptId] = useState("");
   const [editLevelId, setEditLevelId] = useState("");
 
@@ -75,6 +77,7 @@ export function StudentsManagement({
     setEditingStudent(stu);
     setEditName(stu.full_name);
     setEditUnivId(stu.university_id);
+    setEditPhone(stu.phone || "");
     setEditDeptId(stu.department_id || "");
     setEditLevelId(stu.academic_level_id || "");
   }
@@ -109,6 +112,7 @@ export function StudentsManagement({
         user_id: editingStudent.id,
         full_name: editName,
         university_id: editUnivId,
+        phone: editPhone,
         department_id: editDeptId || null,
         academic_level_id: editLevelId || null,
       });
@@ -121,6 +125,7 @@ export function StudentsManagement({
                 ...s,
                 full_name: editName,
                 university_id: editUnivId,
+                phone: editPhone.replace(/[\s-]/g, "") || null,
                 department_id: editDeptId || null,
                 academic_level_id: editLevelId || null,
                 departments: selectedDept ? { name: selectedDept.name } : null,
@@ -320,7 +325,7 @@ export function StudentsManagement({
           rows={filtered}
           rowKey={(s) => s.id}
           caption={t("students")}
-          searchText={(s) => `${s.full_name} ${s.email} ${s.university_id}`}
+          searchText={(s) => `${s.full_name} ${s.email} ${s.university_id} ${s.phone || ""}`}
           searchPlaceholder={t("searchNameIdEmail")}
           filters={
             <>
@@ -403,6 +408,16 @@ export function StudentsManagement({
               <div>
                 <dt>{t("university_id")}</dt>
                 <dd>{selectedStudent.university_id}</dd>
+              </div>
+              <div>
+                <dt>{t("phone")}</dt>
+                <dd dir="ltr">
+                  {selectedStudent.phone ? (
+                    <a href={`tel:${selectedStudent.phone}`}>{selectedStudent.phone}</a>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>{t("status")}</dt>
@@ -495,6 +510,20 @@ export function StudentsManagement({
               minLength={2}
               value={editUnivId}
               onChange={(e) => setEditUnivId(e.target.value)}
+            />
+          </FormField>
+          <FormField label={t("phone")} htmlFor="stu-phone">
+            <input
+              id="stu-phone"
+              className="input"
+              type="tel"
+              inputMode="tel"
+              pattern="\+?[0-9\s\-]{8,20}"
+              title={t("errors.invalidPhone")}
+              placeholder={t("phonePlaceholder")}
+              dir="ltr"
+              value={editPhone}
+              onChange={(e) => setEditPhone(e.target.value)}
             />
           </FormField>
           <div className="form-grid">
