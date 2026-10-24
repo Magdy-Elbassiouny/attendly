@@ -35,7 +35,15 @@ export default async function AuthPage({
       departments={localizeRows(departments.data || [], await requestLocale())}
       levels={localizeRows(levels.data || [], await requestLocale())}
       next={query.next}
-      initialError={mode === "login" && query.error === "UNAUTHENTICATED" ? "LINK_EXPIRED" : ""}
+      initialError={
+        mode !== "login"
+          ? ""
+          : query.error === "UNAUTHENTICATED" || query.error === "LINK_EXPIRED"
+            ? "LINK_EXPIRED"
+            : query.error === "LINK_INVALID"
+              ? "LINK_INVALID"
+              : ""
+      }
       quickAccounts={quickAccounts}
     />
   );

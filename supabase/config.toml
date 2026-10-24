@@ -12,7 +12,35 @@ enabled = false
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+additional_redirect_urls = ["http://localhost:3000/auth/callback", "http://localhost:3000/auth/confirm"]
 [auth.email]
 enable_signup = true
 enable_confirmations = true
+
+# AttendX email templates (token-hash links to /auth/confirm work on any device).
+[auth.email.template.confirmation]
+subject = "Verify Your Email — AttendX"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset Your Password — AttendX"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm Your New Email — AttendX"
+content_path = "./supabase/templates/email_change.html"
+
+# Keep the email quota conservative for personal Gmail SMTP (see docs/email-smtp.md).
+[auth.rate_limit]
+email_sent = 30
+
+# Gmail SMTP for local `supabase start` only. Production SMTP is set in the Supabase Dashboard.
+# Never put the App Password here; export SUPABASE_AUTH_SMTP_PASS in your shell instead.
+# [auth.email.smtp]
+# enabled = true
+# host = "smtp.gmail.com"
+# port = 465
+# user = "magdyelbassuiony120@gmail.com"
+# pass = "env(SUPABASE_AUTH_SMTP_PASS)"
+# admin_email = "magdyelbassuiony120@gmail.com"
+# sender_name = "AttendX"

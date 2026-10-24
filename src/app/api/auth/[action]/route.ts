@@ -7,6 +7,7 @@ import { loginSchema, registerSchema } from "@/lib/validation/schemas";
 import { identity } from "@/lib/auth/session";
 import { demoConfig, demoEnabled } from "@/features/local-demo/database";
 import { demoSign, passwordMatches } from "@/features/local-demo/security";
+import { emailError } from "@/lib/auth/email-errors";
 
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   try {
@@ -46,7 +47,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       : String(input.email || "")
           .trim()
           .toLowerCase();
-    await rateLimit(`auth:${action}:${accountKey}`, 10);
+    // Email-sending actions get a tighter per-address budget (Supabase also waits 60s per user).
+    await rateLimit(`auth:${action}:${accountKey}`, action === "resend-verification" ? 2 : 10);
     const db = await supabase();
     const base = process.env.APP_URL!;
     if (action === "register") {
@@ -71,14 +73,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
           data: { full_name, university_id, phone, department_id, academic_level_id },
         },
       });
-      if (error) throw new Error("INVALID_INPUT");
+      if (error) throw new Error(emailError(error) || (error.code === "signup_disabled" ? "REGISTRATION_DISABLED" : "INVALID_INPUT"));
+      return NextResponse.json({ ok: true });
+    }
+    if (action === "resend-verification") {
+      const email = z.email().safeParse(String(input.email || "").trim().toLowerCase());
+      if (!email.success) throw new Error("INVALID_INPUT");
+      const { error } = await db.auth.resend({
+        type: "signup",
+        email: email.data,
+        options: { emailRedirectTo: `${base}/auth/callback` },
+      });
+      // Only quota problems are reported; anything else (unknown or already confirmed address)
+      // answers the same way, so the endpoint can't be used to discover accounts.
+      if (error && emailError(error) === "EMAIL_RATE_LIMIT") throw new Error("EMAIL_RATE_LIMIT");
       return NextResponse.json({ ok: true });
     }
     if (action === "login") {
       const parsed = loginSchema.safeParse(input);
       if (!parsed.success) throw new Error("INVALID_INPUT");
       const { error } = await db.auth.signInWithPassword(parsed.data);
-      if (error) throw new Error("UNAUTHENTICATED");
+      // Supabase only reports an unconfirmed email after the password matched.
+      if (error) throw new Error(error.code === "email_not_confirmed" ? "EMAIL_NOT_CONFIRMED" : "UNAUTHENTICATED");
       const { profile } = await identity();
       const next = parsed.data.next;
       return NextResponse.json({
@@ -92,9 +108,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (action === "forgot-password") {
       const email = z.email().safeParse(input.email);
       if (!email.success) throw new Error("INVALID_INPUT");
-      await db.auth.resetPasswordForEmail(email.data, {
+      const { error } = await db.auth.resetPasswordForEmail(email.data, {
         redirectTo: `${base}/auth/callback?next=/reset-password`,
       });
+      // Same answer whether or not the account exists; only the shared email quota is surfaced.
+      if (error && emailError(error) === "EMAIL_RATE_LIMIT") throw new Error("EMAIL_RATE_LIMIT");
       return NextResponse.json({ ok: true });
     }
     if (action === "reset-password") {

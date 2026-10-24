@@ -62,6 +62,17 @@ where id = true;
 
 Keep this list and `UNIVERSITY_EMAIL_DOMAINS` consistent. An empty database list blocks signup. Administrators can update the database list in Settings. Attendance additionally requires confirmed email and administrator-approved UUID-based enrollment.
 
+### Authentication emails (Gmail SMTP)
+
+Verification, password-reset and email-change emails are sent by Supabase Auth. To send them from
+Gmail, enable **Custom SMTP** in the Supabase Dashboard with a Google **App Password**, set the
+email rate limit to about 20/hour, and install the branded templates in `supabase/templates/`.
+Credentials stay in the Supabase Dashboard only; nothing SMTP-related goes in `.env` or Vercel.
+Full steps, recommended limits and a test checklist: [docs/email-smtp.md](docs/email-smtp.md).
+
+The templates link to `/auth/confirm` (token-hash verification), so links work on any device;
+`/auth/callback` still handles links sent with Supabase's default templates.
+
 ### Super Admin Role & Bootstrap
 
 The platform enforces a four-tier role hierarchy:

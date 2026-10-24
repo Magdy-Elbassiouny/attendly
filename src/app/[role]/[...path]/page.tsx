@@ -991,6 +991,13 @@ export default async function Portal({
   return (
     <Shell profile={profile}>
       {header}
+      {section === "dashboard" && query.verified === "1" && (
+        <div style={{ marginBottom: 16 }}>
+          <Alert tone="success" icon={CheckCircle2} title={t("emailVerifiedTitle")}>
+            {t("emailVerifiedBody")}
+          </Alert>
+        </div>
+      )}
       {content}
     </Shell>
   );

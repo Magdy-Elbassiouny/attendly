@@ -23,6 +23,7 @@ import { Brand } from "@/components/brand";
 import { Preferences } from "@/components/preferences";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/primitives";
+import { ResendVerification } from "./resend-verification";
 type Option = { id: string; name: string };
 type Values = Record<string, string>;
 
@@ -93,7 +94,8 @@ export function AuthForm({
   const t = useTranslations(),
     uid = useId(),
     [error, setError] = useState(initialError),
-    [done, setDone] = useState(false);
+    [done, setDone] = useState(false),
+    [sentTo, setSentTo] = useState("");
   const {
     register,
     handleSubmit,
@@ -119,7 +121,10 @@ export function AuthForm({
     try {
       const data = await post<{ redirect?: string }>(`/api/auth/${mode}`, { ...values, next });
       if (data.redirect) window.location.assign(data.redirect);
-      else setDone(true);
+      else {
+        setSentTo(String(values.email || "").trim());
+        setDone(true);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "SERVER_ERROR");
     }
@@ -291,7 +296,14 @@ export function AuthForm({
               <header>
                 <h1>{t(mode === "reset-password" ? "passwordUpdatedTitle" : "checkEmailTitle")}</h1>
                 <p>{t(mode === "reset-password" ? "passwordUpdatedBody" : "checkEmail")}</p>
+                {mode !== "reset-password" && sentTo && (
+                  <p className="text-sm">
+                    {t("sentTo")} <strong dir="ltr">{sentTo}</strong>
+                  </p>
+                )}
+                {mode !== "reset-password" && <p className="text-sm muted">{t("checkSpamHint")}</p>}
               </header>
+              {isRegister && sentTo && <ResendVerification email={sentTo} startCooldown={60} />}
               <Button asChild size="lg">
                 <Link href="/login">
                   {t("backToSignIn")}
@@ -307,9 +319,12 @@ export function AuthForm({
               </header>
               <form onSubmit={handleSubmit(submit)} noValidate>
                 {error && (
-                  <Alert tone="danger" icon={AlertCircle}>
+                  <Alert tone={error === "EMAIL_NOT_CONFIRMED" ? "warning" : "danger"} icon={AlertCircle}>
                     {t(`errors.${error}`)}
                   </Alert>
+                )}
+                {isLogin && ["EMAIL_NOT_CONFIRMED", "LINK_EXPIRED", "LINK_INVALID"].includes(error) && (
+                  <ResendVerification email={watch("email") || ""} />
                 )}
                 {isRegister ? (
                   <>

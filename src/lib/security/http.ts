@@ -49,10 +49,16 @@ const codes = [
   "DEVICE_MISMATCH",
   "DEVICE_IN_USE",
   "ENROLLMENT_CLOSED",
+  "EMAIL_RATE_LIMIT",
+  "EMAIL_SEND_FAILED",
+  "EMAIL_NOT_CONFIRMED",
+  "LINK_EXPIRED",
+  "LINK_INVALID",
 ];
 export function apiError(error: unknown) {
   const message = error instanceof Error ? error.message : "SERVER_ERROR";
-  const code = codes.find((c) => message.includes(c)) || "SERVER_ERROR";
+  // Exact match first: some codes contain others (EMAIL_RATE_LIMIT contains RATE_LIMIT).
+  const code = codes.find((c) => message === c) || codes.find((c) => message.includes(c)) || "SERVER_ERROR";
   return NextResponse.json(
     { error: code },
     {
@@ -61,7 +67,7 @@ export function apiError(error: unknown) {
           ? 401
           : code === "FORBIDDEN" || code === "ACCOUNT_DEACTIVATED"
             ? 403
-            : code === "RATE_LIMIT"
+            : code === "RATE_LIMIT" || code === "EMAIL_RATE_LIMIT"
               ? 429
               : code === "SERVER_ERROR" || code === "SETUP_REQUIRED"
                 ? 503
