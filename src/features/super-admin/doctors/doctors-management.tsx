@@ -83,11 +83,44 @@ export function DoctorsManagement({
   const [createError, setCreateError] = useState("");
 
   function generatePassword() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%";
-    const bytes = crypto.getRandomValues(new Uint32Array(16));
-    const value = Array.from(bytes, (b) => chars[b % chars.length]).join("");
-    setNewDoctor((v) => ({ ...v, password: value }));
+    setNewDoctor((v) => ({ ...v, password: randomPassword() }));
     setShowPassword(true);
+  }
+
+  const [passwordDoctor, setPasswordDoctor] = useState<DoctorRecord | null>(null);
+  const [nextPassword, setNextPassword] = useState("");
+  const [showNextPassword, setShowNextPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+
+  function openPassword(d: DoctorRecord) {
+    setPasswordDoctor(d);
+    setNextPassword("");
+    setShowNextPassword(false);
+    setPasswordError("");
+  }
+
+  async function handleSetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!passwordDoctor) return;
+    if (nextPassword.length < 12) {
+      setPasswordError("errors.passwordHint");
+      return;
+    }
+    setSubmitting(true);
+    setPasswordError("");
+    try {
+      await post("/api/super-admin/users", {
+        action: "set_password",
+        user_id: passwordDoctor.id,
+        password: nextPassword,
+      });
+      toast.success(t("passwordChangedFor", { name: passwordDoctor.full_name }));
+      setPasswordDoctor(null);
+    } catch {
+      setPasswordError("errors.SERVER_ERROR");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function handleCreateDoctor(e: React.FormEvent) {
@@ -376,6 +409,15 @@ export function DoctorsManagement({
             <Pencil size={14} />
           </Button>
           <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => openPassword(d)}
+            aria-label={`${t("changePassword")}: ${d.full_name}`}
+            title={t("changePassword")}
+          >
+            <KeyRound size={14} />
+          </Button>
+          <Button
             variant={d.is_active ? "destructive-ghost" : "ghost"}
             size="sm"
             onClick={() => setConfirmToggle(d)}
@@ -621,6 +663,71 @@ export function DoctorsManagement({
       </Dialog>
 
       <Dialog
+        open={!!passwordDoctor}
+        onClose={() => setPasswordDoctor(null)}
+        title={t("changePassword")}
+        description={passwordDoctor ? `${passwordDoctor.full_name} · ${passwordDoctor.email}` : undefined}
+        icon={KeyRound}
+        busy={submitting}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setPasswordDoctor(null)} disabled={submitting}>
+              {t("cancelAction")}
+            </Button>
+            <Button type="submit" form="set-doctor-password" loading={submitting}>
+              {t("savePassword")}
+            </Button>
+          </>
+        }
+      >
+        <form id="set-doctor-password" onSubmit={handleSetPassword} className="stack-sm">
+          {passwordError && (
+            <p className="field-error" role="alert">
+              {t(passwordError)}
+            </p>
+          )}
+          <FormField label={t("newPassword")} htmlFor="set-doc-pass" hint={t("changePasswordHint")}>
+            <div className="row row-nowrap" style={{ gap: 8 }}>
+              <div className="input-wrap grow">
+                <input
+                  id="set-doc-pass"
+                  className="input"
+                  type={showNextPassword ? "text" : "password"}
+                  required
+                  minLength={12}
+                  maxLength={128}
+                  dir="ltr"
+                  autoComplete="new-password"
+                  value={nextPassword}
+                  onChange={(e) => setNextPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="input-action"
+                  onClick={() => setShowNextPassword((v) => !v)}
+                  aria-label={t(showNextPassword ? "hidePassword" : "showPassword")}
+                  aria-pressed={showNextPassword}
+                >
+                  {showNextPassword ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+                </button>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setNextPassword(randomPassword());
+                  setShowNextPassword(true);
+                }}
+              >
+                <KeyRound size={15} aria-hidden />
+                {t("generatePassword")}
+              </Button>
+            </div>
+          </FormField>
+        </form>
+      </Dialog>
+
+      <Dialog
         open={!!editingDoctor}
         onClose={() => setEditingDoctor(null)}
         title={t("editProfile")}
@@ -770,4 +877,11 @@ export function DoctorsManagement({
       </ConfirmDialog>
     </div>
   );
+}
+
+/** A random 16-character password (no look-alike characters). */
+function randomPassword() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%";
+  const bytes = crypto.getRandomValues(new Uint32Array(16));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }

@@ -142,6 +142,34 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (action === "set_password") {
+      const parsed = z
+        .object({ user_id: uuid, password: z.string().min(12).max(128) })
+        .parse(body);
+      // Only doctor accounts: students reset their own password by email.
+      const { data: target } = await db
+        .from("profiles")
+        .select("role, email")
+        .eq("id", parsed.user_id)
+        .single();
+      if (!target || target.role !== "doctor") throw new Error("FORBIDDEN");
+
+      const { error } = await serviceClient().auth.admin.updateUserById(parsed.user_id, {
+        password: parsed.password,
+      });
+      if (error) throw new Error("INVALID_INPUT");
+
+      await db.from("audit_logs").insert({
+        actor_id: user.id,
+        action: "PASSWORD_SET_BY_ADMIN",
+        resource: "profiles",
+        resource_id: parsed.user_id,
+        details: { email: target.email },
+      });
+
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "reset_device") {
       const parsed = z.object({ user_id: uuid }).parse(body);
       const { error } = await db.rpc("reset_student_device", { p_student: parsed.user_id });
