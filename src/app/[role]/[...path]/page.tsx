@@ -20,6 +20,7 @@ import { portalData } from "@/features/portal/data";
 import { Dashboard, type Stats, type RecentRecord } from "@/features/doctors/dashboard";
 import { LectureForm } from "@/features/lectures/lecture-form";
 import { LectureControls } from "@/features/lectures/lecture-controls";
+import { ManualCheckIn, type ManualCandidate } from "@/features/lectures/manual-check-in";
 import { LectureList } from "@/features/lectures/lecture-list";
 import { CourseCard, type CourseSummary } from "@/features/courses/course-card";
 import { QrDisplay } from "@/features/attendance/qr-display";
@@ -471,6 +472,33 @@ export default async function Portal({
           />
         );
         const startBlocked = lecture.state === "scheduled" && course?.attendance_enabled === false;
+        // Enrolled students not yet recorded (this lecture, or any slot of its week) can be marked by hand.
+        let manualCandidates: ManualCandidate[] = [];
+        if (lecture.state === "active" || lecture.state === "closed") {
+          const weekIds = lecture.lecture_group
+            ? ((
+                await db.from("lecture_sessions").select("id").eq("lecture_group", lecture.lecture_group)
+              ).data || []).map((w) => w.id as string)
+            : [id];
+          const [{ data: enrolled }, { data: recorded }] = await Promise.all([
+            db
+              .from("course_enrollments")
+              .select("student_id, profiles (id, full_name, university_id)")
+              .eq("course_id", lecture.course_id)
+              .eq("approved", true)
+              .limit(2000),
+            db
+              .from("attendance_records")
+              .select("student_id")
+              .in("session_id", weekIds)
+              .in("status", ["present", "late", "excused"]),
+          ]);
+          const done = new Set((recorded || []).map((r) => r.student_id));
+          manualCandidates = (enrolled || [])
+            .map((e) => e.profiles as unknown as ManualCandidate | null)
+            .filter((p): p is ManualCandidate => !!p && !done.has(p.id))
+            .sort((a, b) => a.full_name.localeCompare(b.full_name));
+        }
         content = (
           <div className="stack">
             {startBlocked && (
@@ -493,7 +521,12 @@ export default async function Portal({
                       : t(`lectureStateHint_${lecture.state}`)}
                   </span>
                 </div>
-                <LectureControls lecture={lecture as Lecture} role={role} startBlocked={startBlocked} />
+                <div className="row" style={{ gap: 8 }}>
+                  {(lecture.state === "active" || lecture.state === "closed") && (
+                    <ManualCheckIn sessionId={id} students={manualCandidates} />
+                  )}
+                  <LectureControls lecture={lecture as Lecture} role={role} startBlocked={startBlocked} />
+                </div>
               </div>
             </Card>
             <div className="kpi-grid">
@@ -532,12 +565,21 @@ export default async function Portal({
                   student: r.profiles?.university_id || "",
                   time: date(r.recorded_at),
                   status: r.status,
+                  method:
+                    r.method === "manual"
+                      ? t("methodManual")
+                      : r.method === "adjustment"
+                        ? t("methodAdjusted")
+                        : r.method === "qr"
+                          ? "QR"
+                          : t("methodSystem"),
                 }))}
                 columns={[
                   { key: "name", label: "name" },
                   { key: "student", label: "university_id" },
                   { key: "time", label: "recorded_at" },
                   { key: "status", label: "status" },
+                  { key: "method", label: "method" },
                 ]}
                 footer={pagination(report.count)}
               />
