@@ -42,16 +42,14 @@ export function AvailableCourses({ courses }: { courses: AvailableCourse[] }) {
       {courses.length === 0 ? (
         <EmptyState compact icon={BookOpen} title={t("noAvailableCourses")} />
       ) : (
-        <ul className="list">
+        <ul className="list catalog">
           {courses.map((c) => (
-            <li key={c.id}>
-              <span className="code-tag">{c.code}</span>
-              <span className="grow" style={{ minWidth: 0 }}>
-                <strong className="truncate" style={{ display: "block", fontWeight: 550 }}>
-                  {c.name}
-                </strong>
-                <span className="text-xs muted">{c.details}</span>
-              </span>
+            <li key={c.id} className="catalog-item">
+              <div className="catalog-main">
+                <span className="code-tag">{c.code}</span>
+                <strong className="catalog-name">{c.name}</strong>
+                {c.details && <span className="catalog-details">{c.details}</span>}
+              </div>
               <span className={`badge badge-dot ${c.open ? "badge-success" : "badge-neutral"}`}>
                 {c.open ? t("registrationOpen") : t("registrationClosed")}
               </span>
@@ -61,7 +59,7 @@ export function AvailableCourses({ courses }: { courses: AvailableCourse[] }) {
                   {t("enrollAction")}
                 </Button>
               ) : (
-                <Button size="sm" variant="outline" disabled aria-label={t("registrationClosed")}>
+                <Button size="sm" variant="outline" disabled aria-label={`${t("enrollAction")}: ${t("registrationClosed")}`}>
                   <Lock size={14} aria-hidden />
                   {t("enrollAction")}
                 </Button>

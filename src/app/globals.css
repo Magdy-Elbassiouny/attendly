@@ -1724,6 +1724,49 @@ th.actions {
   padding-inline: var(--space-6);
 }
 
+/* Course catalog: on phones the course takes the full width and status + action sit below it. */
+.list > li.catalog-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+.catalog-main {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.catalog-name {
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.catalog-details {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.catalog-item > .badge {
+  justify-self: start;
+}
+@media (max-width: 639px) {
+  .card-flush .list > li.catalog-item {
+    padding-inline: var(--space-4);
+  }
+}
+@media (min-width: 640px) {
+  .list > li.catalog-item {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .catalog-main {
+    grid-column: auto;
+  }
+}
+
 /* ==========================================================================
    9. Overlays: dialog & menu
    ========================================================================== */

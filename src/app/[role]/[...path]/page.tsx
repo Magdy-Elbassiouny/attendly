@@ -976,11 +976,15 @@ export default async function Portal({
   } else notFound();
   const copy = SECTION_COPY[section];
   if (header === undefined || (header === null && section !== "dashboard" && !(section === "lectures" && path[2] === "qr"))) {
+    // Students see their learning view of "courses", not the lecturer's teaching copy.
+    const studentCourses = role === "student" && section === "courses";
     header = copy ? (
       <PageHeader
-        eyebrow={copy.eyebrow ? t(copy.eyebrow) : undefined}
+        eyebrow={studentCourses ? t("navLearning") : copy.eyebrow ? t(copy.eyebrow) : undefined}
         title={t(role === "admin" && section === "courses" ? "coursesAll" : copy.title)}
-        description={copy.description ? t(copy.description) : undefined}
+        description={
+          studentCourses ? t("studentCoursesDescription") : copy.description ? t(copy.description) : undefined
+        }
       />
     ) : null;
   }
