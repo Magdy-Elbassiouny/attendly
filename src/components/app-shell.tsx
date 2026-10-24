@@ -34,6 +34,7 @@ import type { Profile, Role } from "@/types/domain";
 import { Brand } from "./brand";
 import { LanguageSwitcher, ThemeSwitcher, setLocaleCookie } from "./preferences";
 import { Menu } from "./ui/menu";
+import { NotificationBell } from "@/features/notifications/notification-bell";
 import { Avatar } from "./ui/primitives";
 import { SearchInput } from "./ui/controls";
 
@@ -219,7 +220,7 @@ export function AppShell({
   settingsPath: settingsOverride,
   children,
 }: {
-  profile: Pick<Profile, "full_name" | "email"> & { role: Role };
+  profile: Pick<Profile, "full_name" | "email"> & { role: Role; id?: string };
   role: Role;
   basePath: string;
   onLogout: () => Promise<void>;
@@ -441,6 +442,12 @@ export function AppShell({
               <LanguageSwitcher compact />
             </span>
             <ThemeSwitcher />
+            {profile.id && (
+              <NotificationBell
+                userId={profile.id}
+                allHref={role === "doctor" || role === "student" ? `${basePath}/notifications` : undefined}
+              />
+            )}
             <Menu
               label={t("accountMenu")}
               triggerClassName="btn btn-ghost btn-icon"

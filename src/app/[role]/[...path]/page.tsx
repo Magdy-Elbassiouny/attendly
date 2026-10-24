@@ -21,6 +21,9 @@ import { Dashboard, type Stats, type RecentRecord } from "@/features/doctors/das
 import { LectureForm } from "@/features/lectures/lecture-form";
 import { LectureControls } from "@/features/lectures/lecture-controls";
 import { ScheduleView, type ScheduleItem } from "@/features/schedule/schedule-view";
+import { NotificationCenter } from "@/features/notifications/notification-center";
+import type { NotificationRow } from "@/lib/notifications/render";
+import { emailConfigured } from "@/lib/notifications/email";
 import { EditLecture } from "@/features/schedule/edit-lecture";
 import { addDays, isDay, monthGrid, startOfWeek, zoned } from "@/lib/schedule";
 import { ManualCheckIn, type ManualCandidate } from "@/features/lectures/manual-check-in";
@@ -49,6 +52,7 @@ const SECTION_COPY: Record<string, { title: keyof Messages; description?: keyof 
   courses: { title: "courses", description: "coursesDescription", eyebrow: "navTeaching" },
   lectures: { title: "lectures", description: "lecturesDescription", eyebrow: "navTeaching" },
   schedule: { title: "schedule", description: "scheduleDescription", eyebrow: "navTeaching" },
+  notifications: { title: "notifications", eyebrow: "navAccount" },
   attendance: { title: "attendance", description: "attendanceDescription", eyebrow: "navInsights" },
   reports: { title: "reports", description: "reportsDescription", eyebrow: "navInsights" },
   settings: { title: "settings", description: "settingsPersonalHint", eyebrow: "navAccount" },
@@ -380,6 +384,19 @@ export default async function Portal({
         </div>
       );
     }
+  } else if (section === "notifications" && !id) {
+    const [{ data: list }, { data: prefs }] = await Promise.all([
+      db.from("notifications").select("id, kind, params, link, created_at, read_at").order("created_at", { ascending: false }).limit(100),
+      db.from("notification_preferences").select("lecture_reminders, lecture_changes, attendance_updates, email").maybeSingle(),
+    ]);
+    content = (
+      <NotificationCenter
+        items={(list || []) as NotificationRow[]}
+        preferences={prefs || { lecture_reminders: true, lecture_changes: true, attendance_updates: true, email: false }}
+        emailAvailable={emailConfigured()}
+        timezone={tz}
+      />
+    );
   } else if (section === "schedule" && !id) {
     // Timetable: lectures in the visible range, placed on days in the university timezone.
     const view = query.view === "month" || query.view === "list" ? query.view : "week";
