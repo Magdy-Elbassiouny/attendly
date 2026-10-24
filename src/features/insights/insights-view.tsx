@@ -49,7 +49,6 @@ export interface Insights {
   weekly: { week: string; present: number; late: number; absent: number; rate: number | null }[];
   lectures: { id: string; title: string; scheduled_at: string; code: string; roster: number; absent: number; absence_rate: number }[];
   rejected: { student_id: string; full_name: string; university_id: string | null; total: number; invalid_qr: number; device: number; last_at: string }[];
-  spikes: { session_id: string; title: string; code: string; scheduled_at: string; qr: number; peak: number }[];
 }
 
 /** Plain-language summary derived only from the numbers on the page (no model involved). */
@@ -318,25 +317,6 @@ export function InsightsView({
                       </span>
                       <span className="text-xs muted">{t("ins_rejectedCounts", { total: n(r.total), qr: n(r.invalid_qr), device: n(r.device) })}</span>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <h3 className="text-sm strong">{t("ins_spikes")}</h3>
-            {data.spikes.length === 0 ? (
-              <p className="text-sm muted">{t("ins_noSpikes")}</p>
-            ) : (
-              <ul className="insight-list">
-                {data.spikes.map((s) => (
-                  <li key={s.session_id}>
-                    <Link href={`${lectureHrefBase}/${s.session_id}`}>
-                      <span className="code-tag">{s.code}</span>
-                      <span className="grow">
-                        <strong>{s.title}</strong>
-                        <span className="cell-sub">{fmt(s.scheduled_at)}</span>
-                      </span>
-                      <span className="text-xs muted">{t("ins_spikeCounts", { peak: n(s.peak), total: n(s.qr) })}</span>
-                    </Link>
                   </li>
                 ))}
               </ul>

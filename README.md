@@ -153,7 +153,7 @@ Dynamic QR reduces casual sharing and **does not prove physical presence**.
 - **Needs attention** — at least 3 counted lectures and within 10 points above the threshold, or absent from 2 of the last 3 (a prompt, not a prediction).
 - **Best possible** — the rate if the student attends every remaining scheduled lecture; under the threshold means the minimum can no longer be reached.
 - Weekly trend, course comparison with late share, lectures with ≥40% absence.
-- **Review signals** (administrators only) — repeated rejected check-ins and check-in bursts in one minute. They never trigger actions.
+- **Review signals** (administrators only) — repeated rejected check-ins by the same student. They never trigger actions.
 
 With `ANTHROPIC_API_KEY` set, an "AI summary" button sends only aggregated, de-identified numbers (course codes, counts, rates — no names, IDs or titles) to Claude (`claude-opus-5-5`). Results are cached per day and input in `ai_insight_snapshots`, limited to 10 new summaries per user per day, and time out after 13 seconds.
 

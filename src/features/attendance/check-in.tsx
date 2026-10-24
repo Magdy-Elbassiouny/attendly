@@ -37,14 +37,14 @@ export function CheckIn({
 }) {
   const t = useTranslations(),
     locale = useLocale(),
-    [lecture, setLecture] = useState<{ title: string; course: string; closes_at?: string } | null>(null),
+    [lecture, setLecture] = useState<{ title: string; course: string; closes_at?: string; ticket?: string } | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [result, setResult] = useState<{ status: string; recorded_at?: string } | null>(null),
     [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
-    post<{ title: string; course: string; closes_at?: string }>(endpoint, { token, preview: true, action: "preview" })
+    post<{ title: string; course: string; closes_at?: string; ticket?: string }>(endpoint, { token, preview: true, action: "preview" })
       .then((v) => {
         if (alive) {
           setLecture(v);
@@ -62,7 +62,11 @@ export function CheckIn({
     setBusy(true);
     setError("");
     try {
-      const data = await post<{ status: string; recorded_at?: string }>(endpoint, { token, action: "check-in" });
+      // The preview's ticket keeps "Confirm" working for a minute after the code rotates.
+      const data = await post<{ status: string; recorded_at?: string }>(
+        endpoint,
+        lecture?.ticket ? { ticket: lecture.ticket, action: "check-in" } : { token, action: "check-in" },
+      );
       setResult(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "SERVER_ERROR");

@@ -48,3 +48,52 @@ export async function verifyToken(token: string) {
     throw new Error("INVALID_QR");
   }
 }
+
+// Confirm ticket: issued by the preview step only after a valid QR code, bound to the signed-in
+// student and the exact session version. It lets "Confirm" succeed for CONFIRM_GRACE seconds after
+// the code itself expired (slow reading, crowded network), without making old codes usable:
+// a forwarded ticket is useless to anyone else, and an expired code never gets a ticket.
+const TICKET = "c1";
+export const CONFIRM_GRACE = 60;
+
+function ticketMac(body: string) {
+  return createHmac("sha256", key()).update(`${TICKET}.${body}`).digest().subarray(0, MAC_BYTES);
+}
+const uuidBytes = (id: string) => Buffer.from(id.replace(/-/g, ""), "hex");
+const uuidString = (b: Buffer) => {
+  const hex = b.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+
+export function issueConfirmTicket(studentId: string, qr: { sessionId: string; version: number; expiresAt: string }) {
+  const payload = Buffer.alloc(40);
+  uuidBytes(qr.sessionId).copy(payload, 0);
+  payload.writeUInt32BE(qr.version >>> 0, 16);
+  payload.writeUInt32BE(Math.floor(new Date(qr.expiresAt).getTime() / 1000) + CONFIRM_GRACE, 20);
+  uuidBytes(studentId).copy(payload, 24);
+  const body = payload.toString("base64url");
+  return `${TICKET}.${body}.${ticketMac(body).toString("base64url")}`;
+}
+
+export function verifyConfirmTicket(ticket: string, studentId: string) {
+  key();
+  try {
+    const [prefix, body, sig] = ticket.split(".");
+    if (prefix !== TICKET || !body || !sig) throw new Error();
+    const expected = ticketMac(body);
+    const given = Buffer.from(sig, "base64url");
+    if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new Error();
+    const payload = Buffer.from(body, "base64url");
+    if (payload.length !== 40) throw new Error();
+    if (uuidString(payload.subarray(24, 40)) !== studentId) throw new Error();
+    const exp = payload.readUInt32BE(20);
+    if (exp * 1000 <= Date.now()) throw new Error();
+    return {
+      sessionId: uuidString(payload.subarray(0, 16)),
+      version: payload.readUInt32BE(16),
+      expiresAt: new Date(exp * 1000).toISOString(),
+    };
+  } catch {
+    throw new Error("INVALID_QR");
+  }
+}

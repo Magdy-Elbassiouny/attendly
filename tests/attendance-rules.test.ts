@@ -71,6 +71,18 @@ describe("QR check-in", () => {
     await as(u.doc, "select transition_session($1,'resume')", [sid]);
     expect(await checkIn("B", sid, null, { version: old })).toBe("INVALID_QR");
   });
+  it("accepts a confirm in the grace window only while the lecture and its code version stand", async () => {
+    // The API passes the ticket's expiry (code expiry + 60s); the database still checks the rest.
+    const sid = await runningLecture("grace");
+    const ticketExpiry = new Date(Date.now() + 40_000).toISOString();
+    expect(await checkIn("A", sid, null, { expires: ticketExpiry })).toBe("OK");
+    const old = await version(sid);
+    await as(u.doc, "select transition_session($1,'pause')", [sid]);
+    await as(u.doc, "select transition_session($1,'resume')", [sid]);
+    expect(await checkIn("B", sid, null, { version: old, expires: ticketExpiry })).toBe("INVALID_QR");
+    await as(u.doc, "select transition_session($1,'close')", [sid]);
+    expect(await checkIn("B", sid, null, { expires: ticketExpiry })).toBe("SESSION_CLOSED");
+  });
   it("rejects closed sessions, unenrolled students and non-students", async () => {
     const sid = await runningLecture("closed");
     await as(u.doc, "select transition_session($1,'close')", [sid]);

@@ -16,7 +16,6 @@ type Insights = {
   weekly: unknown[];
   lectures: unknown[];
   rejected: { university_id: string; total: number }[];
-  spikes: unknown[];
 };
 
 async function closed(c: string, day: number, statuses: Record<string, string>) {

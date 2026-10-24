@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { classifyAttendance, attendancePercentage } from "@/features/attendance/policy";
 import { registerSchema, lectureSchema } from "@/lib/validation/schemas";
-import { issueToken, verifyToken } from "@/lib/security/qr";
+import { CONFIRM_GRACE, issueConfirmTicket, issueToken, verifyConfirmTicket, verifyToken } from "@/lib/security/qr";
 import { en, ar } from "@/i18n/messages";
 describe("attendance policy", () => {
   it("counts Late and excludes Excused", () =>
@@ -62,6 +62,29 @@ describe("signed QR tokens", () => {
     await expect(
       verifyToken(`${h}.${p}.${s[0] === "a" ? "b" : "a"}${s.slice(1)}`),
     ).rejects.toThrow();
+  });
+});
+describe("confirm tickets", () => {
+  process.env.QR_SIGNING_SECRET = "test-only-secret-with-at-least-32-characters";
+  const student = crypto.randomUUID();
+  const qrAt = (secondsAgo: number) => ({ sessionId: crypto.randomUUID(), version: 3, expiresAt: new Date(Date.now() - secondsAgo * 1000).toISOString() });
+  it("keeps Confirm working for a minute after the code expired", () => {
+    const qr = qrAt(30);
+    expect(verifyConfirmTicket(issueConfirmTicket(student, qr), student)).toMatchObject({ sessionId: qr.sessionId, version: 3 });
+  });
+  it("stops after the grace minute", () => {
+    expect(() => verifyConfirmTicket(issueConfirmTicket(student, qrAt(CONFIRM_GRACE + 5)), student)).toThrow("INVALID_QR");
+  });
+  it("is useless to anyone else", () => {
+    expect(() => verifyConfirmTicket(issueConfirmTicket(student, qrAt(0)), crypto.randomUUID())).toThrow("INVALID_QR");
+  });
+  it("can't be swapped with a QR code or tampered with", async () => {
+    const token = await issueToken(crypto.randomUUID(), 1);
+    expect(() => verifyConfirmTicket(token, student)).toThrow("INVALID_QR");
+    const ticket = issueConfirmTicket(student, qrAt(0));
+    await expect(verifyToken(ticket)).rejects.toThrow("INVALID_QR");
+    const [h, p, sig] = ticket.split(".");
+    expect(() => verifyConfirmTicket(`${h}.${p}.${sig[0] === "a" ? "b" : "a"}${sig.slice(1)}`, student)).toThrow("INVALID_QR");
   });
 });
 describe("translation completeness", () => {

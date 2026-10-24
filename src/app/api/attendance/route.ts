@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { identity } from "@/lib/auth/session";
 import { serviceClient } from "@/lib/supabase/server";
-import { verifyToken } from "@/lib/security/qr";
+import { issueConfirmTicket, verifyConfirmTicket, verifyToken } from "@/lib/security/qr";
 import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
 import { deviceIdentity } from "@/lib/security/device";
 
@@ -31,11 +31,19 @@ export async function POST(request: Request) {
     studentId = user.id;
     await rateLimit(`attendance:${user.id}`);
     const parsed = z
-      .object({ token: z.string().min(20).max(2048), preview: z.boolean().default(false) })
+      .object({
+        token: z.string().min(20).max(2048).optional(),
+        ticket: z.string().min(20).max(512).optional(),
+        preview: z.boolean().default(false),
+      })
       .safeParse(await request.json());
-    if (!parsed.success) throw new Error("INVALID_QR");
+    if (!parsed.success || (!parsed.data.token && !parsed.data.ticket)) throw new Error("INVALID_QR");
     preview = parsed.data.preview;
-    const qr = await verifyToken(parsed.data.token);
+    // Preview needs a live QR code; confirm may use the ticket the preview handed out.
+    const qr =
+      !preview && parsed.data.ticket
+        ? verifyConfirmTicket(parsed.data.ticket, user.id)
+        : await verifyToken(parsed.data.token || "");
     sessionId = qr.sessionId;
     const device = await deviceIdentity(request.headers.get("user-agent"));
     const { data, error } = await serviceClient().rpc("check_in", {
@@ -48,7 +56,8 @@ export async function POST(request: Request) {
       p_device_label: device.label,
     });
     if (error) throw new Error(error.message);
-    return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
+    const body = preview ? { ...(data as Record<string, unknown>), ticket: issueConfirmTicket(user.id, qr) } : data;
+    return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     const response = apiError(e);
     if (studentId) await logRejection(studentId, sessionId, response, preview);
