@@ -1,13 +1,30 @@
 import { NextResponse } from "next/server";
 import { identity } from "@/lib/auth/session";
-import { lectureSchema } from "@/lib/validation/schemas";
+import { lectureSchema, lectureWeekSchema } from "@/lib/validation/schemas";
 import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
     const { db, user } = await identity(["doctor", "admin"]);
     await rateLimit(`lecture:${user.id}`);
-    const parsed = lectureSchema.safeParse(await request.json());
+    const body = await request.json();
+    if (Array.isArray(body?.slots)) {
+      const week = lectureWeekSchema.safeParse(body);
+      if (!week.success) throw new Error("INVALID_INPUT");
+      const w = week.data;
+      const { data, error } = await db.rpc("create_lecture_week", {
+        p_course: w.course_id,
+        p_week: w.week_number,
+        p_titles: w.slots.map((s) => s.title),
+        p_slots: w.slots.map((s) => s.scheduled_at),
+        p_duration: w.duration_minutes,
+        p_late: w.late_after_minutes,
+      });
+      if (error) throw new Error(error.message);
+      const ids = (data || []) as string[];
+      return NextResponse.json({ id: ids[0], ids });
+    }
+    const parsed = lectureSchema.safeParse(body);
     if (!parsed.success) throw new Error("INVALID_INPUT");
     const v = parsed.data;
     const { data, error } = await db.rpc("create_lecture", {

@@ -10,7 +10,7 @@ import {
   passwordMatches,
 } from "@/features/local-demo/security";
 import { apiError } from "@/lib/security/http";
-import { lectureSchema } from "@/lib/validation/schemas";
+import { lectureSchema, lectureWeekSchema } from "@/lib/validation/schemas";
 export async function GET(request: Request) {
   try {
     demoRequest(request);
@@ -104,6 +104,27 @@ export async function POST(request: Request) {
       return NextResponse.json(result);
     }
     if (user.role !== "doctor") throw new Error("FORBIDDEN");
+    if (action === "create_week") {
+      const w = lectureWeekSchema.parse(body);
+      const ids = await withDemo((db) =>
+        asDemoUser(
+          db,
+          user.id,
+          async (tx) =>
+            (
+              await tx.query<{ ids: string[] }>("select create_lecture_week($1,$2,$3,$4,$5,$6) ids", [
+                w.course_id,
+                w.week_number,
+                w.slots.map((s) => s.title),
+                w.slots.map((s) => s.scheduled_at),
+                w.duration_minutes,
+                w.late_after_minutes,
+              ])
+            ).rows[0].ids,
+        ),
+      );
+      return NextResponse.json({ id: ids[0], ids });
+    }
     if (action === "create") {
       const v = lectureSchema.parse(body);
       const id = await withDemo((db) =>

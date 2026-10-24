@@ -267,7 +267,7 @@ export function DemoPortal({
             courses={courses}
             role="doctor"
             cancelHref="/demo/doctor/lectures"
-            onCreate={async (values) => (await act("create", undefined, values))?.id ?? null}
+            onCreate={async (values) => (await act("create_week", undefined, values))?.id ?? null}
           />
         </>
       );

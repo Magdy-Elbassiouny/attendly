@@ -39,6 +39,24 @@ export const lectureSchema = z
     late_after_minutes: z.coerce.number().int().min(0).max(480),
   })
   .refine((v) => v.late_after_minutes <= v.duration_minutes);
+/** A week's lecture with one time slot per group; students check in once in any slot. */
+export const lectureWeekSchema = z
+  .object({
+    course_id: uuid,
+    week_number: z.coerce.number().int().min(1).max(60),
+    slots: z
+      .array(
+        z.object({
+          title: z.string().trim().min(1).max(200),
+          scheduled_at: z.iso.datetime({ offset: true }),
+        }),
+      )
+      .min(1)
+      .max(12),
+    duration_minutes: z.coerce.number().int().min(1).max(480),
+    late_after_minutes: z.coerce.number().int().min(0).max(480),
+  })
+  .refine((v) => v.late_after_minutes <= v.duration_minutes);
 export const adminSchemas = {
   departments: z.object({ name: z.string().trim().min(2).max(120), name_en: z.string().trim().max(120).optional().transform((v) => (v === undefined ? undefined : v || null)), }),
   academic_levels: z.object({ name: z.string().trim().min(1).max(120), name_en: z.string().trim().max(120).optional().transform((v) => (v === undefined ? undefined : v || null)), }),

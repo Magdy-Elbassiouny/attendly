@@ -385,8 +385,23 @@ export default async function Portal({
           description={t("newLectureDescription")}
         />
       );
+      // Suggest the week after each course's latest weekly lecture.
+      const { data: weeks } = await db
+        .from("lecture_sessions")
+        .select("course_id, week_number")
+        .not("week_number", "is", null)
+        .limit(5000);
+      const nextWeeks: Record<string, number> = {};
+      for (const w of weeks || [])
+        nextWeeks[w.course_id] = Math.min(60, Math.max(nextWeeks[w.course_id] ?? 1, (w.week_number as number) + 1));
       content = (
-        <LectureForm courses={courses} role={role} defaultCourse={query.course} cancelHref={`/${role}/lectures`} />
+        <LectureForm
+          courses={courses}
+          role={role}
+          defaultCourse={query.course}
+          nextWeeks={nextWeeks}
+          cancelHref={`/${role}/lectures`}
+        />
       );
     } else if (id) {
       const { data: lecture, error } = await db
