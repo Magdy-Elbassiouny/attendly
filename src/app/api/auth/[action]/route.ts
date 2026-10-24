@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { configured, supabase } from "@/lib/supabase/server";
+import { configured, serviceClient, supabase } from "@/lib/supabase/server";
 import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
 import { loginSchema, registerSchema } from "@/lib/validation/schemas";
 import { identity } from "@/lib/auth/session";
@@ -64,7 +64,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         (process.env.NODE_ENV === "production" && !domains.length) ||
         (domains.length && !domains.includes(email.split("@")[1].toLowerCase()))
       )
-        throw new Error("INVALID_INPUT");
+        throw new Error("UNIVERSITY_EMAIL_REQUIRED");
+      // A closed registration would otherwise surface as a generic database error from Auth.
+      const { data: settings } = await serviceClient().from("system_settings").select("registration_enabled").eq("id", true).single();
+      if (settings?.registration_enabled === false) throw new Error("REGISTRATION_DISABLED");
       const { error } = await db.auth.signUp({
         email,
         password,

@@ -900,6 +900,7 @@ export const en = {
   addFirstDoctor: "Add the first doctor",
   errors: {
     EMAIL_DOMAIN_NOT_ALLOWED: "This email domain is not allowed. Add it in System settings first.",
+    UNIVERSITY_EMAIL_REQUIRED: "Use your university email address to create an account.",
     EMAIL_EXISTS: "An account with this email already exists.",
     UNIVERSITY_ID_TAKEN: "This university ID is already used by another account.",
     DEVICE_MISMATCH: "Your account is linked to another device. Check in from your own phone, or ask the administration to reset your device.",
@@ -1837,6 +1838,7 @@ export const ar: typeof en = {
   addFirstDoctor: "أضف أول محاضر",
   errors: {
     EMAIL_DOMAIN_NOT_ALLOWED: "نطاق البريد غير مسموح. أضفه من إعدادات النظام أولًا.",
+    UNIVERSITY_EMAIL_REQUIRED: "استخدم إيميلك الجامعي عشان تعمل حساب.",
     EMAIL_EXISTS: "يوجد حساب بهذا البريد بالفعل.",
     UNIVERSITY_ID_TAKEN: "هذا الرقم الجامعي مستخدم في حساب آخر.",
     DEVICE_MISMATCH: "حسابك مرتبط بجهاز آخر. سجّل الحضور من موبايلك، أو اطلب من الإدارة إعادة تعيين جهازك.",
