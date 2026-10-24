@@ -39,19 +39,25 @@ export async function POST(request: Request) {
       }
 
       const admin = serviceClient();
+      // A short-lived grant for this exact email lets the staff account through while student
+      // self-registration is closed; the signup trigger consumes it.
+      const { error: grantError } = await admin
+        .from("staff_signup_grants")
+        .upsert({ email: parsed.email, expires_at: new Date(Date.now() + 5 * 60_000).toISOString() });
+      if (grantError) throw new Error("SERVER_ERROR");
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email: parsed.email,
         password: parsed.password,
         email_confirm: true,
-        // Lets staff accounts through while student self-registration is closed (server-only field).
-        app_metadata: { admin_created: true },
         user_metadata: {
           full_name: parsed.full_name,
           phone: parsed.phone,
           ...(parsed.department_id ? { department_id: parsed.department_id } : {}),
         },
       });
+      await admin.from("staff_signup_grants").delete().eq("email", parsed.email);
       if (createError || !created.user) {
+        console.error("create staff account failed:", createError?.message);
         throw new Error(
           /already|registered|exists/i.test(createError?.message || "") ? "EMAIL_EXISTS" : "INVALID_INPUT",
         );

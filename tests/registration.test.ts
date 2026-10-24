@@ -24,12 +24,20 @@ describe("registration switch", () => {
     await expect(addUser("student@uni.edu", null)).rejects.toThrow("REGISTRATION_DISABLED");
     await expect(addUser("student2@uni.edu", { admin_created: false })).rejects.toThrow("REGISTRATION_DISABLED");
   });
-  it("lets admin-created staff accounts through", async () => {
-    await addUser("dr_hanan.amer@uni.edu", { admin_created: true });
+  it("lets staff accounts with a server grant through, once", async () => {
+    await db.query("insert into staff_signup_grants(email) values('dr_hanan.amer@uni.edu')");
+    await addUser("dr_hanan.amer@uni.edu", null);
     const r = await db.query<{ n: number }>("select count(*)::int n from profiles where email='dr_hanan.amer@uni.edu'");
     expect(r.rows[0].n).toBe(1);
+    expect((await db.query<{ n: number }>("select count(*)::int n from staff_signup_grants")).rows[0].n).toBe(0);
+  });
+  it("ignores expired grants and client-set metadata", async () => {
+    await db.query("insert into staff_signup_grants(email,expires_at) values('late@uni.edu', now() - interval '1 minute')");
+    await expect(addUser("late@uni.edu", null)).rejects.toThrow("REGISTRATION_DISABLED");
+    await expect(addUser("claims@uni.edu", { admin_created: true })).rejects.toThrow("REGISTRATION_DISABLED");
   });
   it("still enforces the university email domain", async () => {
-    await expect(addUser("someone@gmail.com", { admin_created: true })).rejects.toThrow("INVALID_INPUT");
+    await db.query("insert into staff_signup_grants(email) values('someone@gmail.com')");
+    await expect(addUser("someone@gmail.com", null)).rejects.toThrow("INVALID_INPUT");
   });
 });
