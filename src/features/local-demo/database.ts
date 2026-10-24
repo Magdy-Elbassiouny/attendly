@@ -55,6 +55,7 @@ async function initialize() {
     "202610240018_manual_check_in.sql",
     "202610240019_attendance_security_events.sql",
     "202610240020_lecture_schedules.sql",
+    "202610240021_metric_contract.sql",
   ])
     await db.exec(await readFile(path.join(process.cwd(), "supabase/migrations", file), "utf8"));
   return db;

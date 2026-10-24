@@ -19,15 +19,21 @@ export async function migratedDatabase() {
   return db;
 }
 
-/** Runs SQL as a signed-in user (RLS applies), returning the error message instead of throwing. */
+/**
+ * Runs SQL as a signed-in user under the `authenticated` role, so grants and RLS apply exactly as
+ * for the app. `null` runs as the trusted server (like the service role) with no user.
+ * Returns the error message instead of throwing.
+ */
 export function actor(db: PGlite) {
   return async function as(userId: string | null, sql: string, params: unknown[] = []) {
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [userId ?? ""]);
+    if (userId) await db.exec("set role authenticated");
     try {
       return { ok: true as const, rows: (await db.query<Record<string, unknown>>(sql, params)).rows, err: "" };
     } catch (e) {
       return { ok: false as const, rows: [] as Record<string, unknown>[], err: (e as Error).message };
     } finally {
+      if (userId) await db.exec("reset role");
       await db.exec("reset request.jwt.claim.sub");
     }
   };
