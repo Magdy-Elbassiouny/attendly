@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import {
+  Lock,
   ArrowLeft,
   BookOpen,
   CalendarDays,
@@ -32,7 +33,7 @@ import { AvailableCourses, type AvailableCourse } from "@/features/courses/avail
 import { EditRecord } from "@/features/admin/edit-record";
 import { Preferences } from "@/components/preferences";
 import { Pagination, StatusBadge } from "@/components/ui/controls";
-import { Avatar, Card, EmptyState, PageHeader, Progress, StatCard, rateTone } from "@/components/ui/primitives";
+import { Alert, Avatar, Card, EmptyState, PageHeader, Progress, StatCard, rateTone } from "@/components/ui/primitives";
 import { en, ar } from "@/i18n/messages";
 import { formatDateTime, formatNumber, percent } from "@/lib/format";
 import type { Lecture, Role } from "@/types/domain";
@@ -466,8 +467,14 @@ export default async function Portal({
             }
           />
         );
+        const startBlocked = lecture.state === "scheduled" && course?.attendance_enabled === false;
         content = (
           <div className="stack">
+            {startBlocked && (
+              <Alert tone="warning" icon={Lock} title={t("attendanceDisabledTitle")}>
+                {t(role === "doctor" ? "attendanceOffDoctorHint" : "attendanceOffAdminHint")}
+              </Alert>
+            )}
             <Card>
               <div className="row between">
                 <div className="stack-xs">
@@ -478,7 +485,7 @@ export default async function Portal({
                       : t(`lectureStateHint_${lecture.state}`)}
                   </span>
                 </div>
-                <LectureControls lecture={lecture as Lecture} role={role} />
+                <LectureControls lecture={lecture as Lecture} role={role} startBlocked={startBlocked} />
               </div>
             </Card>
             <div className="kpi-grid">

@@ -21,12 +21,15 @@ export function LectureControls({
   act,
   basePath = "",
   showReport = true,
+  startBlocked = false,
 }: {
   lecture: Lecture;
   role: string;
   act?: (action: Action) => Promise<unknown>;
   basePath?: string;
   showReport?: boolean;
+  /** The course's attendance is switched off, so starting would be refused. */
+  startBlocked?: boolean;
 }) {
   const t = useTranslations(),
     router = useRouter(),
@@ -71,7 +74,8 @@ export function LectureControls({
             key={a}
             variant={a === "start" ? "default" : "outline"}
             loading={busy === a}
-            disabled={!!busy}
+            disabled={!!busy || (a === "start" && startBlocked)}
+            title={a === "start" && startBlocked ? t("attendanceDisabledTitle") : undefined}
             onClick={() => run(a)}
           >
             <Icon size={16} aria-hidden />
