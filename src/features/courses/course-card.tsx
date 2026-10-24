@@ -14,6 +14,7 @@ export interface CourseSummary {
   rate: number | null;
   lastLecture: { title: string; scheduled_at: string } | null;
   lectureCount: number;
+  attendanceOpen?: boolean;
 }
 
 /** Course overview card: identity, roster size, attendance, last lecture, quick actions. */
@@ -41,6 +42,14 @@ export function CourseCard({
             <Link href={`${base}/courses/${course.id}`}>{course.name}</Link>
           </h3>
           {course.department && <p className="text-xs muted">{course.department}</p>}
+          {student && course.attendanceOpen !== undefined && (
+            <span
+              className={`badge badge-dot ${course.attendanceOpen ? "badge-success" : "badge-neutral"}`}
+              style={{ marginTop: 6 }}
+            >
+              {course.attendanceOpen ? t("attendanceOpen") : t("attendanceClosed")}
+            </span>
+          )}
         </div>
         <span className="stat-icon" aria-hidden>
           <BookOpen size={16} />

@@ -575,7 +575,17 @@ function StudentDashboard({
               })}
             </ul>
           ) : (
-            <EmptyState compact icon={BookOpen} title={t("noEnrollments")} description={t("enrollFirst")} />
+            <EmptyState
+              compact
+              icon={BookOpen}
+              title={t("noEnrollments")}
+              description={t("enrollFromAvailable")}
+              action={
+                <Link className="btn btn-outline btn-sm" href={`${base}/courses`}>
+                  {t("browseCourses")}
+                </Link>
+              }
+            />
           )}
         </Card>
 

@@ -47,6 +47,7 @@ async function initialize() {
     "202610230010_self_university_id.sql",
     "202610230011_device_binding.sql",
     "202610230012_courses_all_levels.sql",
+    "202610240013_self_enrollment.sql",
   ])
     await db.exec(await readFile(path.join(process.cwd(), "supabase/migrations", file), "utf8"));
   return db;

@@ -28,6 +28,7 @@ import { ManageForm, EnrollmentImport, type Field } from "@/features/admin/manag
 import { DataTable, type TableRow } from "@/components/data-table";
 import { ReportView } from "@/features/reports/report-view";
 import { reportData } from "@/features/reports/data";
+import { AvailableCourses, type AvailableCourse } from "@/features/courses/available-courses";
 import { EditRecord } from "@/features/admin/edit-record";
 import { Preferences } from "@/components/preferences";
 import { Pagination, StatusBadge } from "@/components/ui/controls";
@@ -260,7 +261,7 @@ export default async function Portal({
       );
     } else {
       const shown = courses.slice(0, 60);
-      const [sessions, stats, counts] = await Promise.all([
+      const [sessions, stats, counts, catalog] = await Promise.all([
         db
           .from("lecture_sessions")
           .select("course_id,title,scheduled_at,state")
@@ -280,7 +281,33 @@ export default async function Portal({
                 return error ? null : (count ?? 0);
               }),
             ),
+        role === "student" ? db.rpc("available_courses") : Promise.resolve({ data: [] }),
       ]);
+      type Catalog = {
+        id: string;
+        code: string;
+        name: string;
+        department_id: string;
+        academic_level_id: string | null;
+        term_id: string;
+        attendance_enabled: boolean;
+        enrolled: boolean;
+      };
+      const available: AvailableCourse[] = ((catalog.data || []) as Catalog[])
+        .filter((c) => !c.enrolled)
+        .map((c) => ({
+          id: c.id,
+          code: c.code,
+          name: c.name,
+          details: [
+            nameOf(departments, c.department_id),
+            c.academic_level_id ? nameOf(levels, c.academic_level_id) : t("allLevels"),
+            nameOf(terms, c.term_id),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          open: c.attendance_enabled,
+        }));
       const comparison = (stats.data as Stats | null)?.comparison || [];
       const summaries: CourseSummary[] = courses.map((c, i) => {
         const own = (sessions.data || []).filter((s) => s.course_id === c.id);
@@ -294,6 +321,7 @@ export default async function Portal({
           rate: cmp.length === 1 ? percent(cmp[0].attended, cmp[0].attended + cmp[0].absent) : null,
           lastLecture: own[0] ? { title: own[0].title, scheduled_at: own[0].scheduled_at } : null,
           lectureCount: own.length,
+          attendanceOpen: c.attendance_enabled ?? true,
         };
       });
       content = (
@@ -309,10 +337,11 @@ export default async function Portal({
               <EmptyState
                 icon={BookOpen}
                 title={t(role === "student" ? "noEnrollments" : "noAssignedCourses")}
-                description={t(role === "student" ? "enrollFirst" : "noAssignedCoursesHint")}
+                description={t(role === "student" ? "enrollFromAvailable" : "noAssignedCoursesHint")}
               />
             </Card>
           )}
+          {role === "student" && <AvailableCourses courses={available} />}
           {role === "admin" && (
             <div className="grid grid-2">
               <ManageForm

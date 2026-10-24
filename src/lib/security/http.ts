@@ -48,6 +48,7 @@ const codes = [
   "UNIVERSITY_ID_TAKEN",
   "DEVICE_MISMATCH",
   "DEVICE_IN_USE",
+  "ENROLLMENT_CLOSED",
 ];
 export function apiError(error: unknown) {
   const message = error instanceof Error ? error.message : "SERVER_ERROR";
