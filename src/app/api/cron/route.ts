@@ -6,7 +6,13 @@ export async function GET(request: Request) {
     request.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`
   )
     return new Response(null, { status: 401 });
-  const { data, error } = await serviceClient().rpc("close_expired_sessions");
+  const db = serviceClient();
+  const { data, error } = await db.rpc("close_expired_sessions");
+  // Housekeeping; failures here don't fail the job.
+  await db.rpc("prune_security_events").then(
+    () => {},
+    () => {},
+  );
   return NextResponse.json(error ? { error: "SERVER_ERROR" } : { closed: data }, {
     status: error ? 500 : 200,
   });

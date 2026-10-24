@@ -1,3 +1,4 @@
+import { csvDocument } from "@/lib/export/csv";
 import { NextResponse } from "next/server";
 import { localName } from "@/lib/localized";
 import ExcelJS from "exceljs";
@@ -273,12 +274,8 @@ export async function GET(request: Request) {
     }
 
     if (format === "csv") {
-      const cell = (v: unknown) =>
-        `"${String(v ?? "")
-          .replace(/^[=+\-@\t\r]/, "'$&")
-          .replaceAll('"', '""')}"`;
       return new Response(
-        "\ufeff" + [headers, ...rows].map((row) => row.map(cell).join(",")).join("\r\n"),
+        csvDocument([headers, ...rows]),
         {
           headers: {
             "Content-Type": "text/csv; charset=utf-8",
