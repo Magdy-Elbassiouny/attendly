@@ -100,9 +100,9 @@ export async function POST(request: Request) {
       })
       .parse(body);
 
-    // Deleting is only allowed for cancelled lectures; the function writes its own audit entry.
+    // Deletes the lecture in any state with its records; the function writes its own audit entry.
     if (parsed.action === "delete") {
-      const { error } = await db.rpc("delete_cancelled_session", { p_session: parsed.session_id });
+      const { error } = await db.rpc("delete_session", { p_session: parsed.session_id });
       if (error) throw new Error(error.message);
       return NextResponse.json({ ok: true });
     }

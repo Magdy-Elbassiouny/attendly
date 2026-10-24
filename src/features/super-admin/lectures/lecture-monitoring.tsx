@@ -200,17 +200,15 @@ export function LectureMonitoring({
               <Ban size={14} />
             </Button>
           )}
-          {l.state === "cancelled" && (
-            <Button
-              variant="destructive-ghost"
-              size="icon-sm"
-              onClick={() => setPendingAction({ lecture: l, action: "delete" })}
-              aria-label={`${t("deleteLecture")}: ${l.title}`}
-              title={t("deleteLecture")}
-            >
-              <Trash2 size={14} />
-            </Button>
-          )}
+          <Button
+            variant="destructive-ghost"
+            size="icon-sm"
+            onClick={() => setPendingAction({ lecture: l, action: "delete" })}
+            aria-label={`${t("deleteLecture")}: ${l.title}`}
+            title={t("deleteLecture")}
+          >
+            <Trash2 size={14} />
+          </Button>
         </div>
       ),
     },
@@ -331,6 +329,17 @@ export function LectureMonitoring({
             <span className="muted">
               {pendingAction.lecture.courses?.code} · {pendingAction.lecture.courses?.name}
             </span>
+            {pendingAction.action === "delete" && (
+              <span className="text-sm text-danger">
+                {t("deleteLectureImpact", {
+                  count: n(
+                    pendingAction.lecture.present_count +
+                      pendingAction.lecture.late_count +
+                      pendingAction.lecture.absent_count,
+                  ),
+                })}
+              </span>
+            )}
           </div>
         )}
       </ConfirmDialog>
