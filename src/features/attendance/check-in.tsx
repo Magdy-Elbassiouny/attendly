@@ -77,6 +77,7 @@ export function CheckIn({
     SESSION_CLOSED: { icon: Lock, tone: "warning", title: t("sessionClosedTitle"), body: t("errors.SESSION_CLOSED") },
     NOT_ENROLLED: { icon: ShieldAlert, tone: "danger", title: t("notEnrolledTitle"), body: t("errors.NOT_ENROLLED") },
     FORBIDDEN: { icon: ShieldAlert, tone: "danger", title: t("unauthorizedTitle"), body: t("errors.FORBIDDEN") },
+    ACCOUNT_DEACTIVATED: { icon: ShieldAlert, tone: "danger", title: t("accountDeactivatedTitle"), body: t("accountDeactivatedBody") },
     COURSE_ATTENDANCE_DISABLED: { icon: Lock, tone: "warning", title: t("attendanceDisabledTitle"), body: t("errors.COURSE_ATTENDANCE_DISABLED") },
     UNAUTHENTICATED: { icon: ShieldAlert, tone: "danger", title: t("unauthorizedTitle"), body: t("errors.UNAUTHENTICATED") },
     RATE_LIMIT: { icon: Clock, tone: "warning", title: t("slowDownTitle"), body: t("errors.RATE_LIMIT"), retry: true },

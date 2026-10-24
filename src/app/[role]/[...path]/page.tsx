@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
   Lock,
@@ -15,7 +15,7 @@ import {
   UserX,
 } from "lucide-react";
 import { Shell } from "@/components/shell";
-import { identity } from "@/lib/auth/session";
+import { identity, redirectForAuthError } from "@/lib/auth/session";
 import { portalData } from "@/features/portal/data";
 import { Dashboard, type Stats, type RecentRecord } from "@/features/doctors/dashboard";
 import { LectureForm } from "@/features/lectures/lecture-form";
@@ -67,8 +67,7 @@ export default async function Portal({
   try {
     auth = await identity([role as Role]);
   } catch (e) {
-    if (e instanceof Error && e.message === "FORBIDDEN") redirect("/");
-    redirect("/login");
+    redirectForAuthError(e);
   }
   const data = await portalData(),
     { db, profile, courses, departments, levels, terms, settings } = data;

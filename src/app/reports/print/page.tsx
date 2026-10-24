@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { identity } from "@/lib/auth/session";
+import { identity, redirectForAuthError } from "@/lib/auth/session";
 import { reportData } from "@/features/reports/data";
 import { en, ar } from "@/i18n/messages";
 import { PrintButton } from "@/components/print-button";
@@ -13,8 +12,8 @@ export default async function PrintPage({
 }) {
   try {
     await identity();
-  } catch {
-    redirect("/login");
+  } catch (e) {
+    redirectForAuthError(e);
   }
   const locale = (await cookies()).get("locale")?.value === "ar" ? "ar" : "en",
     t = locale === "ar" ? ar : en;

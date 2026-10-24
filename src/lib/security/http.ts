@@ -59,7 +59,7 @@ export function apiError(error: unknown) {
       status:
         code === "UNAUTHENTICATED"
           ? 401
-          : code === "FORBIDDEN"
+          : code === "FORBIDDEN" || code === "ACCOUNT_DEACTIVATED"
             ? 403
             : code === "RATE_LIMIT"
               ? 429

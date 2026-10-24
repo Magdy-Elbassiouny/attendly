@@ -9,6 +9,8 @@ export default async function Home() {
     const { profile } = await identity();
     destination =
       profile.role === "super_admin" ? "/super-admin/dashboard" : `/${profile.role}/dashboard`;
-  } catch {}
+  } catch (e) {
+    if (e instanceof Error && e.message === "ACCOUNT_DEACTIVATED") destination = "/account-disabled";
+  }
   redirect(destination);
 }
