@@ -15,7 +15,16 @@ import { Button } from "@/components/ui/button";
 const WEEK = [6, 0, 1, 2, 3, 4, 5];
 
 /** Lets a lecturer create a weekly recurring schedule for one of their courses. */
-export function SeriesDialog({ courses, today }: { courses: { id: string; code: string; name: string }[]; today: string }) {
+export function SeriesDialog({
+  courses,
+  today,
+  assistant = false,
+}: {
+  courses: { id: string; code: string; name: string }[];
+  today: string;
+  /** Teaching assistants schedule sections only. */
+  assistant?: boolean;
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -29,6 +38,7 @@ export function SeriesDialog({ courses, today }: { courses: { id: string; code: 
   const [duration, setDuration] = useState(90);
   const [late, setLate] = useState(15);
   const [room, setRoom] = useState("");
+  const [kind, setKind] = useState<"lecture" | "section">(assistant ? "section" : "lecture");
   const [description, setDescription] = useState("");
   const [startsOn, setStartsOn] = useState(today);
   const [endsOn, setEndsOn] = useState(addDays(today, 7 * 14));
@@ -48,6 +58,7 @@ export function SeriesDialog({ courses, today }: { courses: { id: string; code: 
     try {
       await post("/api/schedules", {
         course_id: courseId,
+        kind,
         title,
         weekdays: days,
         start_time: start,
@@ -120,6 +131,14 @@ export function SeriesDialog({ courses, today }: { courses: { id: string; code: 
             <FormField label={t("title")} htmlFor="series-title" className="wide">
               <input id="series-title" className="input" required maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} />
             </FormField>
+            {!assistant && (
+              <FormField label={t("sessionKind")} htmlFor="series-kind">
+                <select id="series-kind" className="select" value={kind} onChange={(e) => setKind(e.target.value as "lecture" | "section")}>
+                  <option value="lecture">{t("kind_lecture")}</option>
+                  <option value="section">{t("kind_section")}</option>
+                </select>
+              </FormField>
+            )}
           </div>
           <fieldset className="stack-xs" style={{ border: 0, padding: 0, margin: 0 }}>
             <legend className="field-label">{t("repeatsOn")}</legend>

@@ -17,6 +17,8 @@ export default async function SuperAdminCoursesPage() {
     { data: allEnrollments },
     { data: allLectures },
     { data: doctors },
+    { data: assistantRows },
+    { data: assistants },
   ] = await Promise.all([
     db
       .from("courses")
@@ -42,7 +44,14 @@ export default async function SuperAdminCoursesPage() {
     db.from("course_enrollments").select("course_id").eq("approved", true),
     db.from("lecture_sessions").select("course_id"),
     db.from("profiles").select("id, full_name").eq("role", "doctor").order("full_name"),
+    db.from("course_assistants").select("course_id, profiles!course_assistants_assistant_id_fkey (id, full_name)"),
+    db.from("profiles").select("id, full_name").eq("role", "assistant").order("full_name"),
   ]);
+  const assistantsMap: Record<string, { id: string; full_name: string }[]> = {};
+  for (const a of assistantRows || []) {
+    const prof = a.profiles as unknown as { id: string; full_name: string } | null;
+    if (prof) (assistantsMap[a.course_id] ||= []).push({ id: prof.id, full_name: prof.full_name });
+  }
 
   // Aggregate assigned doctors
   const doctorsMap: Record<string, { id: string; full_name: string }[]> = {};
@@ -85,6 +94,7 @@ export default async function SuperAdminCoursesPage() {
       academic_levels: lvlName ? { name: lvlName } : null,
       academic_terms: termName ? { name: termName } : null,
       assigned_doctors: doctorsMap[c.id] || [],
+      assigned_assistants: assistantsMap[c.id] || [],
       enrolled_count: enrollCountMap[c.id] || 0,
       lecture_count: lectureCountMap[c.id] || 0,
     };
@@ -97,6 +107,7 @@ export default async function SuperAdminCoursesPage() {
       levels={localizeRows(levels || [], locale)}
       terms={localizeRows(terms || [], locale)}
       doctors={doctors || []}
+      assistants={assistants || []}
     />
   );
 }

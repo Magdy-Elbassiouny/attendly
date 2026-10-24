@@ -68,16 +68,24 @@ export interface Stats {
     absent: number;
     excused: number;
     percentage: number | null;
+    /** Lectures and sections are separate rates; each has to meet the minimum. */
+    lecture_percentage?: number | null;
+    section_percentage?: number | null;
+    section_records?: number;
   };
   trend: ChartRow[];
   weekly: ChartRow[];
   comparison: ChartRow[];
-  low: { name: string; percentage: number }[];
+  low: { name: string; percentage: number; kind?: "lecture" | "section" }[];
 }
 interface ChartRow {
   name: string;
   attended: number;
   absent: number;
+  lecture_attended?: number;
+  lecture_absent?: number;
+  section_attended?: number;
+  section_absent?: number;
 }
 export interface RecentRecord {
   id: string;
@@ -295,7 +303,9 @@ function DoctorDashboard({
     : nextScheduled
       ? `${base}/lectures/${nextScheduled.id}`
       : `${base}/lectures/new`;
-  const rate = stats.totals.percentage;
+  const assistant = role === "assistant";
+  const rate = assistant ? (stats.totals.section_percentage ?? null) : (stats.totals.lecture_percentage ?? stats.totals.percentage);
+  const sectionRate = !assistant && stats.totals.section_records ? (stats.totals.section_percentage ?? null) : null;
   const today = date(new Date().toISOString(), { weekday: "long", day: "numeric", month: "long" });
   return (
     <div className="stack">
@@ -304,12 +314,12 @@ function DoctorDashboard({
         title={t("welcomeName", { name: greetingName(profile.full_name) })}
         description={t("doctorDashboardDescription")}
         actions={
-          role === "doctor" && (
+          (role === "doctor" || assistant) && (
             <>
               <Button asChild variant="outline">
                 <Link href={`${base}/lectures/new`}>
                   <Plus size={16} aria-hidden />
-                  {t("newLecture")}
+                  {t(assistant ? "newSection" : "newLecture")}
                 </Link>
               </Button>
               <Button asChild>
@@ -358,11 +368,17 @@ function DoctorDashboard({
           meta={stats.active ? <span className="badge badge-success badge-live">{t("acceptingCheckIns")}</span> : t("noLiveSessions")}
         />
         <StatCard
-          label={t("percentage")}
+          label={t(assistant ? "sectionRate" : "lectureRate")}
           value={rate === null ? "—" : `${rate}%`}
           icon={TrendingUp}
           tone={rate === null ? "neutral" : (rateTone(rate) ?? "neutral")}
-          meta={rate === null ? t("noPercentage") : <Progress value={rate} tone={rateTone(rate)} label={t("percentage")} />}
+          meta={
+            sectionRate !== null
+              ? `${t("sectionRate")}: ${sectionRate}%`
+              : rate === null
+                ? t("noPercentage")
+                : <Progress value={rate} tone={rateTone(rate)} label={t("percentage")} />
+          }
         />
       </div>
 
@@ -458,6 +474,7 @@ function DoctorDashboard({
                 <li key={`${p.name}-${i}`}>
                   <Avatar name={p.name} size="sm" />
                   <span className="grow truncate">{p.name}</span>
+                  {p.kind === "section" && <span className="badge badge-info">{t("kind_section")}</span>}
                   <span className={`badge badge-dot ${p.percentage < 60 ? "badge-danger" : "badge-warning"}`}>{p.percentage}%</span>
                 </li>
               ))}
@@ -484,10 +501,13 @@ function StudentDashboard({
 }: Parameters<typeof Dashboard>[0]) {
   const { t, n, date } = useHelpers(timezone);
   const base = `${basePath}/student`;
-  const rate = stats.totals.percentage;
+  const rate = stats.totals.lecture_percentage ?? stats.totals.percentage;
+  const sectionRate = stats.totals.section_records ? (stats.totals.section_percentage ?? null) : null;
   const live = upcoming.filter((l) => l.state === "active" && !l.paused);
   const byId = new Map(courses.map((c) => [c.id, c]));
-  const rateByCourse = new Map(stats.comparison.map((c) => [c.name, percent(c.attended, c.attended + c.absent)]));
+  const rateByCourse = new Map(
+    stats.comparison.map((c) => [c.name, percent(c.lecture_attended ?? c.attended, (c.lecture_attended ?? c.attended) + (c.lecture_absent ?? c.absent))]),
+  );
   return (
     <div className="stack">
       <header className="profile-hero">
@@ -540,6 +560,15 @@ function StudentDashboard({
               ))}
             </ul>
           </div>
+          <p className="text-sm" style={{ marginTop: 12 }}>
+            {t("lectureRate")}: <strong className="num">{rate === null ? "—" : `${rate}%`}</strong>
+            {sectionRate !== null && (
+              <>
+                {" · "}
+                {t("sectionRate")}: <strong className="num">{`${sectionRate}%`}</strong>
+              </>
+            )}
+          </p>
           {rate === null && <p className="note" style={{ marginTop: 12 }}>{t("noPercentageHint")}</p>}
         </Card>
         <StatCard label={t("totalCourses")} value={n(stats.courses)} icon={BookOpen} tone="primary" href={`${base}/courses`} meta={t("approvedEnrollments")} />

@@ -25,6 +25,7 @@ export interface CourseRecord {
   academic_levels: { name: string } | null;
   academic_terms: { name: string } | null;
   assigned_doctors: { id: string; full_name: string }[];
+  assigned_assistants: { id: string; full_name: string }[];
   enrolled_count: number;
   lecture_count: number;
 }
@@ -35,12 +36,14 @@ export function CoursesManagement({
   levels,
   terms,
   doctors,
+  assistants,
 }: {
   initialCourses: CourseRecord[];
   departments: { id: string; name: string }[];
   levels: { id: string; name: string }[];
   terms: { id: string; name: string }[];
   doctors: { id: string; full_name: string }[];
+  assistants: { id: string; full_name: string }[];
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -54,6 +57,7 @@ export function CoursesManagement({
   const [deletingCourse, setDeletingCourse] = useState<CourseRecord | null>(null);
   const [studentsCourse, setStudentsCourse] = useState<CourseRecord | null>(null);
   const [doctorToAssign, setDoctorToAssign] = useState("");
+  const [assistantToAssign, setAssistantToAssign] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
 
@@ -139,6 +143,7 @@ export function CoursesManagement({
           academic_levels: selectedLvl ? { name: selectedLvl.name } : null,
           academic_terms: selectedTerm ? { name: selectedTerm.name } : null,
           assigned_doctors: [],
+          assigned_assistants: [],
           enrolled_count: 0,
           lecture_count: 0,
         },
@@ -216,26 +221,27 @@ export function CoursesManagement({
     }
   }
 
-  async function handleAssignDoctor() {
-    if (!managingDoctorsCourse || !doctorToAssign) return;
+  // Lecturers and teaching assistants are assigned separately (different account types).
+  async function handleAssign(role: "doctor" | "assistant") {
+    const person = role === "doctor" ? doctorToAssign : assistantToAssign;
+    if (!managingDoctorsCourse || !person) return;
+    const field = role === "doctor" ? "assigned_doctors" : "assigned_assistants";
     setSubmitting(true);
     try {
       await post("/api/super-admin/users", {
         action: "assign_doctor_course",
-        doctor_id: doctorToAssign,
+        role,
+        doctor_id: person,
         course_id: managingDoctorsCourse.id,
       });
-      const doc = doctors.find((d) => d.id === doctorToAssign);
+      const doc = (role === "doctor" ? doctors : assistants).find((d) => d.id === person);
       if (doc) {
-        const updated = [...managingDoctorsCourse.assigned_doctors, doc];
-        setManagingDoctorsCourse({ ...managingDoctorsCourse, assigned_doctors: updated });
-        setCourses((prev) =>
-          prev.map((c) =>
-            c.id === managingDoctorsCourse.id ? { ...c, assigned_doctors: updated } : c,
-          ),
-        );
+        const updated = [...managingDoctorsCourse[field], doc];
+        setManagingDoctorsCourse({ ...managingDoctorsCourse, [field]: updated });
+        setCourses((prev) => prev.map((c) => (c.id === managingDoctorsCourse.id ? { ...c, [field]: updated } : c)));
       }
-      setDoctorToAssign("");
+      if (role === "doctor") setDoctorToAssign("");
+      else setAssistantToAssign("");
       toast.success(t("saved"));
     } catch {
       toast.error(t("errors.SERVER_ERROR"));
@@ -244,22 +250,20 @@ export function CoursesManagement({
     }
   }
 
-  async function handleRemoveDoctor(doctorId: string) {
+  async function handleRemove(role: "doctor" | "assistant", personId: string) {
     if (!managingDoctorsCourse) return;
+    const field = role === "doctor" ? "assigned_doctors" : "assigned_assistants";
     setSubmitting(true);
     try {
       await post("/api/super-admin/users", {
         action: "remove_doctor_course",
-        doctor_id: doctorId,
+        role,
+        doctor_id: personId,
         course_id: managingDoctorsCourse.id,
       });
-      const updated = managingDoctorsCourse.assigned_doctors.filter((d) => d.id !== doctorId);
-      setManagingDoctorsCourse({ ...managingDoctorsCourse, assigned_doctors: updated });
-      setCourses((prev) =>
-        prev.map((c) =>
-          c.id === managingDoctorsCourse.id ? { ...c, assigned_doctors: updated } : c,
-        ),
-      );
+      const updated = managingDoctorsCourse[field].filter((d) => d.id !== personId);
+      setManagingDoctorsCourse({ ...managingDoctorsCourse, [field]: updated });
+      setCourses((prev) => prev.map((c) => (c.id === managingDoctorsCourse.id ? { ...c, [field]: updated } : c)));
       toast.success(t("saved"));
     } catch {
       toast.error(t("errors.SERVER_ERROR"));
@@ -267,6 +271,7 @@ export function CoursesManagement({
       setSubmitting(false);
     }
   }
+
 
   const filtered = courses.filter((c) => {
     const matchesDept = !deptFilter || c.department_id === deptFilter;
@@ -314,8 +319,13 @@ export function CoursesManagement({
       cell: (c) => (
         <Button variant="ghost" size="sm" onClick={() => setManagingDoctorsCourse(c)}>
           <GraduationCap size={14} aria-hidden />
-          {c.assigned_doctors.length
-            ? t("doctorCount", { count: n(c.assigned_doctors.length) })
+          {c.assigned_doctors.length || c.assigned_assistants.length
+            ? [
+                c.assigned_doctors.length ? t("doctorCount", { count: n(c.assigned_doctors.length) }) : null,
+                c.assigned_assistants.length ? t("assistantCount", { count: n(c.assigned_assistants.length) }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
             : t("assignDoctor")}
         </Button>
       ),
@@ -573,7 +583,7 @@ export function CoursesManagement({
       <Dialog
         open={!!managingDoctorsCourse}
         onClose={() => setManagingDoctorsCourse(null)}
-        title={t("assignedLecturers")}
+        title={t("courseStaff")}
         description={managingDoctorsCourse ? `${managingDoctorsCourse.code} · ${managingDoctorsCourse.name}` : undefined}
         icon={GraduationCap}
         busy={submitting}
@@ -583,55 +593,53 @@ export function CoursesManagement({
           </Button>
         }
       >
-        {managingDoctorsCourse && (
-          <>
-            {managingDoctorsCourse.assigned_doctors.length === 0 ? (
-              <EmptyState compact icon={Users} title={t("noAssignedLecturers")} description={t("noAssignedLecturersHint")} />
-            ) : (
-              <ul className="list">
-                {managingDoctorsCourse.assigned_doctors.map((d) => (
-                  <li key={d.id}>
-                    <GraduationCap size={15} className="muted" aria-hidden />
-                    <span className="grow truncate">{d.full_name}</span>
-                    <Button
-                      variant="destructive-ghost"
-                      size="icon-sm"
-                      onClick={() => handleRemoveDoctor(d.id)}
-                      disabled={submitting}
-                      aria-label={`${t("unassign")}: ${d.full_name}`}
-                      title={t("unassign")}
-                    >
-                      <Trash2 size={14} />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <FormField label={t("assignDoctor")} htmlFor="assign-doctor">
+        {managingDoctorsCourse &&
+          ([
+            ["doctor", t("lecturers"), managingDoctorsCourse.assigned_doctors, doctors, doctorToAssign, setDoctorToAssign, t("noAssignedLecturers"), t("selectLecturer")],
+            ["assistant", t("assistants"), managingDoctorsCourse.assigned_assistants, assistants, assistantToAssign, setAssistantToAssign, t("noAssignedAssistants"), t("selectAssistant")],
+          ] as const).map(([role, heading, assigned, pool, value, setValue, empty, placeholder]) => (
+            <div key={role} className="stack-sm" style={{ marginBottom: 16 }}>
+              <h3 className="text-sm strong">{heading}</h3>
+              {assigned.length === 0 ? (
+                <p className="text-sm muted">{empty}</p>
+              ) : (
+                <ul className="list">
+                  {assigned.map((d) => (
+                    <li key={d.id}>
+                      {role === "doctor" ? <GraduationCap size={15} className="muted" aria-hidden /> : <Users size={15} className="muted" aria-hidden />}
+                      <span className="grow truncate">{d.full_name}</span>
+                      <Button
+                        variant="destructive-ghost"
+                        size="icon-sm"
+                        onClick={() => handleRemove(role, d.id)}
+                        disabled={submitting}
+                        aria-label={t("unassign") + ": " + d.full_name}
+                        title={t("unassign")}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="row row-nowrap">
-                <select
-                  id="assign-doctor"
-                  className="select grow"
-                  value={doctorToAssign}
-                  onChange={(e) => setDoctorToAssign(e.target.value)}
-                >
-                  <option value="">{t("selectLecturer")}</option>
-                  {doctors
-                    .filter((d) => !managingDoctorsCourse.assigned_doctors.some((ad) => ad.id === d.id))
+                <select aria-label={placeholder} className="select grow" value={value} onChange={(e) => setValue(e.target.value)}>
+                  <option value="">{placeholder}</option>
+                  {pool
+                    .filter((d) => !assigned.some((ad) => ad.id === d.id))
                     .map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.full_name}
                       </option>
                     ))}
                 </select>
-                <Button disabled={!doctorToAssign} loading={submitting} onClick={handleAssignDoctor}>
+                <Button disabled={!value} loading={submitting} onClick={() => handleAssign(role)}>
                   <Plus size={15} aria-hidden />
                   {t("assign")}
                 </Button>
               </div>
-            </FormField>
-          </>
-        )}
+            </div>
+          ))}
       </Dialog>
 
       <CourseStudentsDialog

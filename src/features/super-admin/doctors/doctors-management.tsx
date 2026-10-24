@@ -39,6 +39,21 @@ export interface DoctorRecord {
   created_at: string;
 }
 
+const ASSISTANT_KEYS: Record<string, string> = {
+  doctors: "assistants",
+  doctor: "assistant",
+  addDoctor: "addAssistant",
+  addDoctorHint: "addAssistantHint",
+  addFirstDoctor: "addFirstAssistant",
+  createDoctor: "createAssistant",
+  doctorCreated: "assistantCreated",
+  doctorsPageDescription: "assistantsPageDescription",
+  noDoctorsYet: "noAssistantsYet",
+  noDoctorsHint: "noAssistantsHint",
+  deactivateDoctorWarning: "deactivateAssistantWarning",
+  totalLectures: "totalSections",
+};
+
 export function DoctorsManagement({
   initialDoctors,
   departments,
@@ -46,6 +61,7 @@ export function DoctorsManagement({
   totalCount,
   currentPage,
   query = {},
+  staff = "doctor",
 }: {
   initialDoctors: DoctorRecord[];
   departments: { id: string; name: string }[];
@@ -53,8 +69,13 @@ export function DoctorsManagement({
   totalCount: number;
   currentPage: number;
   query?: Record<string, string | undefined>;
+  /** Lecturers or teaching assistants: the same screen for two separate account types. */
+  staff?: "doctor" | "assistant";
 }) {
-  const t = useTranslations();
+  const tr = useTranslations();
+  // Assistant pages swap in their own wording for the lecturer-specific labels.
+  const t = ((key: string, vars?: Record<string, string>) =>
+    tr((staff === "assistant" && ASSISTANT_KEYS[key] ? ASSISTANT_KEYS[key] : key) as never, vars as never)) as typeof tr;
   const locale = useLocale();
   const [doctors, setDoctors] = useState<DoctorRecord[]>(initialDoctors);
   const [deptFilter, setDeptFilter] = useState("");
@@ -134,6 +155,7 @@ export function DoctorsManagement({
     try {
       const result = await post<{ id: string }>("/api/super-admin/users", {
         action: "create_doctor",
+        role: staff,
         full_name: newDoctor.full_name,
         email: newDoctor.email,
         phone: newDoctor.phone,
@@ -247,6 +269,7 @@ export function DoctorsManagement({
     try {
       await post("/api/super-admin/users", {
         action: "assign_doctor_course",
+        role: staff,
         doctor_id: coursesDoctor.id,
         course_id: courseToAdd,
       });
@@ -275,6 +298,7 @@ export function DoctorsManagement({
     try {
       await post("/api/super-admin/users", {
         action: "remove_doctor_course",
+        role: staff,
         doctor_id: coursesDoctor.id,
         course_id: courseId,
       });
@@ -450,7 +474,7 @@ export function DoctorsManagement({
               <>
                 <a
                   className="btn btn-outline btn-sm"
-                  href={`/api/super-admin/reports?type=doctors&format=csv&locale=${locale}`}
+                  href={`/api/super-admin/reports?type=${staff === "assistant" ? "assistants" : "doctors"}&format=csv&locale=${locale}`}
                   download
                 >
                   <Download size={14} aria-hidden />
@@ -458,7 +482,7 @@ export function DoctorsManagement({
                 </a>
                 <a
                   className="btn btn-outline btn-sm"
-                  href={`/api/super-admin/reports?type=doctors&format=xlsx&locale=${locale}`}
+                  href={`/api/super-admin/reports?type=${staff === "assistant" ? "assistants" : "doctors"}&format=xlsx&locale=${locale}`}
                   download
                 >
                   <Download size={14} aria-hidden />

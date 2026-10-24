@@ -5,7 +5,9 @@ import { apiError, sameOrigin, rateLimit } from "@/lib/security/http";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
-    const { db, user } = await identity(["doctor", "admin"]);
+    const { db, user, profile } = await identity(["doctor", "assistant", "admin"]);
+    // Teaching assistants only ever create sections (the database enforces it too).
+    const kindFor = (kind: "lecture" | "section") => (profile.role === "assistant" ? "section" : kind);
     await rateLimit(`lecture:${user.id}`);
     const body = await request.json();
     if (Array.isArray(body?.slots)) {
@@ -21,6 +23,7 @@ export async function POST(request: Request) {
         p_late: w.late_after_minutes,
         p_room: w.room || null,
         p_description: w.description || null,
+        p_kind: kindFor(w.kind),
       });
       if (error) throw new Error(error.message);
       const ids = (data || []) as string[];
@@ -35,6 +38,7 @@ export async function POST(request: Request) {
       p_scheduled: v.scheduled_at,
       p_duration: v.duration_minutes,
       p_late: v.late_after_minutes,
+      p_kind: kindFor(v.kind),
     });
     if (error) throw new Error(error.message);
     return NextResponse.json({ id: data });

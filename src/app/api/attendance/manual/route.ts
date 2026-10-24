@@ -8,7 +8,7 @@ import { uuid } from "@/lib/validation/schemas";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
-    const { db, user } = await identity(["doctor", "admin"]);
+    const { db, user } = await identity(["doctor", "assistant", "admin"]);
     await rateLimit(`manual-check-in:${user.id}`, 120);
     const parsed = z
       .object({

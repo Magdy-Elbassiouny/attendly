@@ -45,7 +45,7 @@ export function ScheduleView({
   anchor: string;
   today: string;
   timezone: string;
-  role: "doctor" | "student" | "admin";
+  role: "doctor" | "assistant" | "student" | "admin";
   courses: { id: string; code: string; name: string }[];
 }) {
   const t = useTranslations();
@@ -153,7 +153,9 @@ export function ScheduleView({
               </option>
             ))}
           </select>
-          {role === "doctor" && courses.length > 0 && <SeriesDialog courses={courses} today={today} />}
+          {(role === "doctor" || role === "assistant") && courses.length > 0 && (
+            <SeriesDialog courses={courses} today={today} assistant={role === "assistant"} />
+          )}
         </div>
       </div>
 

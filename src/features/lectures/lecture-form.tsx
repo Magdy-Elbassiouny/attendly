@@ -54,11 +54,13 @@ export function LectureForm({
       slots: [{ scheduled_at: "" }],
       duration_minutes: 60,
       late_after_minutes: 10,
+      kind: role === "assistant" ? "section" : "lecture",
     },
   });
   const { fields, append, remove } = useFieldArray({ control, name: "slots" });
   const week = useWatch({ control, name: "week_number" });
   const topic = useWatch({ control, name: "topic" });
+  const kind = useWatch({ control, name: "kind" });
   if (!courses.length)
     return (
       <Card>
@@ -67,6 +69,7 @@ export function LectureForm({
     );
   const titleFor = (i: number, count: number) =>
     [
+      kind === "section" ? t("sectionLabel") : null,
       t("weekN", { week: String(week || 1) }),
       count > 1 ? t("groupN", { group: String(i + 1) }) : null,
     ]
@@ -83,6 +86,7 @@ export function LectureForm({
             setError("");
             const payload = {
               course_id: values.course_id,
+              kind: values.kind,
               week_number: values.week_number,
               duration_minutes: values.duration_minutes,
               late_after_minutes: values.late_after_minutes,
@@ -150,6 +154,15 @@ export function LectureForm({
             </span>
             <input {...register("topic", { maxLength: 150 })} placeholder={t("lectureTopicPlaceholder")} autoComplete="off" />
           </label>
+          {role !== "assistant" && (
+            <label className="field">
+              {t("sessionKind")}
+              <select {...register("kind")}>
+                <option value="lecture">{t("kind_lecture")}</option>
+                <option value="section">{t("kind_section")}</option>
+              </select>
+            </label>
+          )}
           <label className="field">
             <span>
               {t("room")}

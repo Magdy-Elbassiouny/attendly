@@ -10,7 +10,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     sameOrigin(request);
     const { id } = await params;
     if (!z.uuid().safeParse(id).success) throw new Error("INVALID_INPUT");
-    const { db, user } = await identity(["doctor", "admin"]);
+    const { db, user } = await identity(["doctor", "assistant", "admin"]);
     await rateLimit(`session:${user.id}`, 60);
     const body = await request.json();
     const parsed = z

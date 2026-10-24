@@ -75,7 +75,7 @@ export default async function Portal({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const { role, path } = await params;
-  if (!["doctor", "student", "admin"].includes(role) || path.length > 3) notFound();
+  if (!["doctor", "assistant", "student", "admin"].includes(role) || path.length > 3) notFound();
   let auth;
   try {
     auth = await identity([role as Role]);
@@ -197,7 +197,12 @@ export default async function Portal({
       if (roster?.error) throw new Error("SERVER_ERROR");
       const stats = await db.rpc("dashboard_stats");
       const cmp = ((stats.data as Stats | null)?.comparison || []).filter((c) => c.name === course.name);
-      const rate = cmp.length === 1 ? percent(cmp[0].attended, cmp[0].attended + cmp[0].absent) : null;
+      const kindRate = (k: "lecture" | "section") =>
+        cmp.length === 1 ? percent(cmp[0][`${k}_attended`] ?? 0, (cmp[0][`${k}_attended`] ?? 0) + (cmp[0][`${k}_absent`] ?? 0)) : null;
+      const rate = kindRate("lecture");
+      const sectionRate = kindRate("section");
+      const { data: assistantRows } = await db.rpc("course_assistant_names", { p_course: course.id });
+      const assistantNames = ((assistantRows || []) as { full_name: string }[]).map((p) => p.full_name);
       const lecturerNames = (lecturers.data as { full_name: string }[]).map((p) => p.full_name);
       header = (
         <PageHeader
@@ -213,12 +218,12 @@ export default async function Portal({
             .filter(Boolean)
             .join(" · ")}
           actions={
-            role === "doctor" && (
+            (role === "doctor" || role === "assistant") && (
               <div className="row" style={{ gap: 12 }}>
-                <AttendanceSwitch courseId={course.id} enabled={course.attendance_enabled ?? true} />
-                <Link className="btn btn-primary" href={`/doctor/lectures/new?course=${course.id}`}>
+                {role === "doctor" && <AttendanceSwitch courseId={course.id} enabled={course.attendance_enabled ?? true} />}
+                <Link className="btn btn-primary" href={`/${role}/lectures/new?course=${course.id}`}>
                   <Plus size={16} aria-hidden />
-                  {t("newLecture")}
+                  {t(role === "assistant" ? "newSection" : "newLecture")}
                 </Link>
               </div>
             )
@@ -232,21 +237,40 @@ export default async function Portal({
               <StatCard label={t("totalStudents")} value={n(roster.count)} icon={Users} tone="primary" />
             )}
             <StatCard label={t("totalLectures")} value={n(count)} icon={CalendarDays} />
-            <StatCard
-              label={role === "student" ? t("myRate") : t("percentage")}
-              value={rate === null ? "—" : `${rate}%`}
-              icon={TrendingUp}
-              tone={rate === null ? "neutral" : (rateTone(rate) ?? "neutral")}
-              meta={rate === null ? t("noPercentage") : <Progress value={rate} tone={rateTone(rate)} label={t("percentage")} />}
-            />
+            {role !== "assistant" && (
+              <StatCard
+                label={t(role === "student" ? "myLectureRate" : "lectureRate")}
+                value={rate === null ? "—" : `${rate}%`}
+                icon={TrendingUp}
+                tone={rate === null ? "neutral" : (rateTone(rate) ?? "neutral")}
+                meta={rate === null ? t("noPercentage") : <Progress value={rate} tone={rateTone(rate)} label={t("lectureRate")} />}
+              />
+            )}
+            {(sectionRate !== null || role === "assistant") && (
+              <StatCard
+                label={t(role === "student" ? "mySectionRate" : "sectionRate")}
+                value={sectionRate === null ? "—" : `${sectionRate}%`}
+                icon={TrendingUp}
+                tone={sectionRate === null ? "neutral" : (rateTone(sectionRate) ?? "neutral")}
+                meta={sectionRate === null ? t("noPercentage") : <Progress value={sectionRate} tone={rateTone(sectionRate)} label={t("sectionRate")} />}
+              />
+            )}
             <StatCard
               label={t("lecturers")}
               value={n(lecturerNames.length)}
               icon={GraduationCap}
               meta={<span className="truncate">{lecturerNames.join(" · ") || "—"}</span>}
             />
+            {assistantNames.length > 0 && (
+              <StatCard
+                label={t("assistants")}
+                value={n(assistantNames.length)}
+                icon={Users}
+                meta={<span className="truncate">{assistantNames.join(" · ")}</span>}
+              />
+            )}
           </div>
-          <Card flush title={t("lectures")}>
+          <Card flush title={t(role === "assistant" ? "sections" : "lectures")}>
             <LectureList
               lectures={(lectures || []) as Lecture[]}
               courses={courseLite}
@@ -334,7 +358,16 @@ export default async function Portal({
           name: c.name,
           department: nameOf(departments, c.department_id),
           students: role === "student" ? null : ((counts as (number | null)[])[i] ?? null),
-          rate: cmp.length === 1 ? percent(cmp[0].attended, cmp[0].attended + cmp[0].absent) : null,
+          rate:
+            cmp.length === 1
+              ? role === "assistant"
+                ? percent(cmp[0].section_attended ?? 0, (cmp[0].section_attended ?? 0) + (cmp[0].section_absent ?? 0))
+                : percent(cmp[0].lecture_attended ?? 0, (cmp[0].lecture_attended ?? 0) + (cmp[0].lecture_absent ?? 0))
+              : null,
+          sectionRate:
+            cmp.length === 1 && role !== "assistant" && (cmp[0].section_attended || cmp[0].section_absent)
+              ? percent(cmp[0].section_attended ?? 0, (cmp[0].section_attended ?? 0) + (cmp[0].section_absent ?? 0))
+              : null,
           lastLecture: own[0] ? { title: own[0].title, scheduled_at: own[0].scheduled_at } : null,
           lectureCount: own.length,
           attendanceOpen: c.attendance_enabled ?? true,
@@ -472,7 +505,7 @@ export default async function Portal({
         anchor={anchor}
         today={today}
         timezone={tz}
-        role={role as "doctor" | "student" | "admin"}
+        role={role as "doctor" | "assistant" | "student" | "admin"}
         courses={courseLite}
       />
     );

@@ -37,12 +37,14 @@ export const lectureSchema = z
     scheduled_at: z.iso.datetime({ offset: true }),
     duration_minutes: z.coerce.number().int().min(1).max(480),
     late_after_minutes: z.coerce.number().int().min(0).max(480),
+    kind: z.enum(["lecture", "section"]).default("lecture"),
   })
   .refine((v) => v.late_after_minutes <= v.duration_minutes);
 /** A week's lecture with one time slot per group; students check in once in any slot. */
 export const lectureWeekSchema = z
   .object({
     course_id: uuid,
+    kind: z.enum(["lecture", "section"]).default("lecture"),
     week_number: z.coerce.number().int().min(1).max(60),
     slots: z
       .array(
@@ -63,6 +65,7 @@ export const lectureWeekSchema = z
 export const seriesSchema = z
   .object({
     course_id: uuid,
+    kind: z.enum(["lecture", "section"]).default("lecture"),
     title: z.string().trim().min(1).max(160),
     weekdays: z.array(z.coerce.number().int().min(0).max(6)).min(1).max(7),
     start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),

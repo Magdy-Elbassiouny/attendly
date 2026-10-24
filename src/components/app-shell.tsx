@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   TrendingUp,
   Sparkles,
+  UserCog,
   UserRound,
   Users,
   X,
@@ -54,6 +55,7 @@ const NAV: Record<Role, NavSection[]> = {
       label: "navPeople",
       items: [
         { path: "doctors", label: "doctors", icon: GraduationCap },
+        { path: "assistants", label: "assistants", icon: UserCog },
         { path: "students", label: "students", icon: Users },
       ],
     },
@@ -144,6 +146,27 @@ const NAV: Record<Role, NavSection[]> = {
         { path: "attendance", label: "attendance", icon: ClipboardCheck },
         { path: "ai-insights", label: "aiInsights", icon: Sparkles },
         { path: "reports", label: "reports", icon: FileSpreadsheet },
+      ],
+    },
+    {
+      id: "account",
+      label: "navAccount",
+      items: [{ path: "settings", label: "settings", icon: Settings }],
+    },
+  ],
+  assistant: [
+    {
+      id: "overview",
+      label: "navOverview",
+      items: [{ path: "dashboard", label: "dashboard", icon: LayoutDashboard }],
+    },
+    {
+      id: "teaching",
+      label: "navTeaching",
+      items: [
+        { path: "courses", label: "courses", icon: BookOpen },
+        { path: "schedule", label: "schedule", icon: CalendarClock },
+        { path: "lectures", label: "sections", icon: CalendarDays },
       ],
     },
     {
@@ -448,7 +471,7 @@ export function AppShell({
             {profile.id && (
               <NotificationBell
                 userId={profile.id}
-                allHref={role === "doctor" || role === "student" ? `${basePath}/notifications` : undefined}
+                allHref={role === "doctor" || role === "assistant" || role === "student" ? `${basePath}/notifications` : undefined}
               />
             )}
             <Menu

@@ -22,6 +22,8 @@ export async function POST(request: Request) {
           phone,
           department_id: uuid.nullable().optional(),
           password: z.string().min(12).max(128),
+          // Lecturer or teaching assistant: separate account types, never both.
+          role: z.enum(["doctor", "assistant"]).default("doctor"),
         })
         .parse(body);
 
@@ -56,7 +58,7 @@ export async function POST(request: Request) {
       // Promote through the audited role function; undo the account if that fails.
       const { error: roleError } = await db.rpc("set_user_role", {
         p_user: created.user.id,
-        p_role: "doctor",
+        p_role: parsed.role,
       });
       if (roleError) {
         await admin.auth.admin.deleteUser(created.user.id);
@@ -65,7 +67,7 @@ export async function POST(request: Request) {
 
       await db.from("audit_logs").insert({
         actor_id: user.id,
-        action: "DOCTOR_CREATED",
+        action: parsed.role === "assistant" ? "ASSISTANT_CREATED" : "DOCTOR_CREATED",
         resource: "profiles",
         resource_id: created.user.id,
         details: { email: parsed.email, full_name: parsed.full_name },
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
       const parsed = z
         .object({
           user_id: uuid,
-          role: z.enum(["student", "doctor", "admin", "super_admin"]),
+          role: z.enum(["student", "doctor", "assistant", "admin", "super_admin"]),
         })
         .parse(body);
       const { error } = await db.rpc("set_user_role", {
@@ -146,13 +148,13 @@ export async function POST(request: Request) {
       const parsed = z
         .object({ user_id: uuid, password: z.string().min(12).max(128) })
         .parse(body);
-      // Only doctor accounts: students reset their own password by email.
+      // Only lecturer and assistant accounts: students reset their own password by email.
       const { data: target } = await db
         .from("profiles")
         .select("role, email")
         .eq("id", parsed.user_id)
         .single();
-      if (!target || target.role !== "doctor") throw new Error("FORBIDDEN");
+      if (!target || (target.role !== "doctor" && target.role !== "assistant")) throw new Error("FORBIDDEN");
 
       const { error } = await serviceClient().auth.admin.updateUserById(parsed.user_id, {
         password: parsed.password,
@@ -188,17 +190,19 @@ export async function POST(request: Request) {
     }
 
     if (action === "assign_doctor_course") {
-      const parsed = z.object({ doctor_id: uuid, course_id: uuid }).parse(body);
-      const { error } = await db.from("doctor_course_assignments").insert({
-        doctor_id: parsed.doctor_id,
-        course_id: parsed.course_id,
-      });
+      const parsed = z
+        .object({ doctor_id: uuid, course_id: uuid, role: z.enum(["doctor", "assistant"]).default("doctor") })
+        .parse(body);
+      const { error } =
+        parsed.role === "assistant"
+          ? await db.from("course_assistants").insert({ assistant_id: parsed.doctor_id, course_id: parsed.course_id })
+          : await db.from("doctor_course_assignments").insert({ doctor_id: parsed.doctor_id, course_id: parsed.course_id });
       if (error) throw new Error("INVALID_INPUT");
 
       await db.from("audit_logs").insert({
         actor_id: user.id,
-        action: "DOCTOR_ASSIGNED",
-        resource: "doctor_course_assignments",
+        action: parsed.role === "assistant" ? "ASSISTANT_ASSIGNED" : "DOCTOR_ASSIGNED",
+        resource: parsed.role === "assistant" ? "course_assistants" : "doctor_course_assignments",
         resource_id: `${parsed.doctor_id}:${parsed.course_id}`,
         details: parsed,
       });
@@ -207,18 +211,19 @@ export async function POST(request: Request) {
     }
 
     if (action === "remove_doctor_course") {
-      const parsed = z.object({ doctor_id: uuid, course_id: uuid }).parse(body);
-      const { error } = await db
-        .from("doctor_course_assignments")
-        .delete()
-        .eq("doctor_id", parsed.doctor_id)
-        .eq("course_id", parsed.course_id);
+      const parsed = z
+        .object({ doctor_id: uuid, course_id: uuid, role: z.enum(["doctor", "assistant"]).default("doctor") })
+        .parse(body);
+      const { error } =
+        parsed.role === "assistant"
+          ? await db.from("course_assistants").delete().eq("assistant_id", parsed.doctor_id).eq("course_id", parsed.course_id)
+          : await db.from("doctor_course_assignments").delete().eq("doctor_id", parsed.doctor_id).eq("course_id", parsed.course_id);
       if (error) throw new Error("INVALID_INPUT");
 
       await db.from("audit_logs").insert({
         actor_id: user.id,
-        action: "DOCTOR_REMOVED",
-        resource: "doctor_course_assignments",
+        action: parsed.role === "assistant" ? "ASSISTANT_REMOVED" : "DOCTOR_REMOVED",
+        resource: parsed.role === "assistant" ? "course_assistants" : "doctor_course_assignments",
         resource_id: `${parsed.doctor_id}:${parsed.course_id}`,
         details: parsed,
       });

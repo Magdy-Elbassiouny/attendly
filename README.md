@@ -47,6 +47,8 @@ Recent migrations of note:
 - `202610240021_metric_contract.sql` — dashboard and report metrics in the university timezone with the configured threshold (see `docs/metrics.md`).
 - `202610240022_notifications.sql` — in-app notifications, preferences, email queue, lecture reminders. Reminders run every 5 minutes through **pg_cron** when the extension is enabled (Database → Extensions → `pg_cron`, then re-run the migration); otherwise the daily `/api/cron` call sends them.
 - `202610240023_attendance_insights.sql` — the `attendance_insights` function and the AI summary cache.
+- `202610240024_check_in_concurrency.sql` — parallel check-ins for full lecture halls.
+- `202610240025_assistant_role.sql`, `202610240026_assistants_sections.sql` — teaching assistants and sections.
 
 For local Supabase, install Docker and the Supabase CLI, then run `supabase start` and `supabase db reset`. Local configuration requires email confirmation; inspect confirmation mail in the local mail interface.
 
@@ -144,6 +146,10 @@ Dynamic QR reduces casual sharing and **does not prove physical presence**.
 | `APP_URL`, `UNIVERSITY_EMAIL_DOMAINS` | yes | links in emails, allowed sign-up domains |
 | `RESEND_API_KEY`, `NOTIFICATIONS_FROM` | optional | email copies of notifications; without them notifications stay in-app |
 | `ANTHROPIC_API_KEY` | optional | AI-written insight summaries; without it the deterministic summary is shown |
+
+## Teaching assistants and sections
+
+Teaching assistants (`assistant` role) are separate accounts from lecturers: super admins create them under **Super Admin → Teaching assistants** and assign them to courses from the course's staff dialog. Every session is a **lecture** or a **section**. Assistants sign in to `/assistant/*` and can create, run (QR and manual check-in) and edit the sections of their own courses only; they can't see lecture attendance, change course settings or delete sessions. Lecturers can schedule both kinds. Lecture and section attendance are reported as separate rates, and each must meet the minimum (low-attendance alerts and insights are per kind). Migrations `202610240025_assistant_role.sql` (run on its own first) and `202610240026_assistants_sections.sql` add this.
 
 ## Attendance insights
 

@@ -7,7 +7,7 @@ import { seriesSchema } from "@/lib/validation/schemas";
 export async function POST(request: Request) {
   try {
     sameOrigin(request);
-    const { db, user } = await identity(["doctor", "admin"]);
+    const { db, user, profile } = await identity(["doctor", "assistant", "admin"]);
     await rateLimit(`series:${user.id}`, 20);
     const parsed = seriesSchema.safeParse(await request.json());
     if (!parsed.success) throw new Error("INVALID_INPUT");
@@ -23,6 +23,7 @@ export async function POST(request: Request) {
       p_description: v.description || null,
       p_starts: v.starts_on,
       p_ends: v.ends_on,
+      p_kind: profile.role === "assistant" ? "section" : v.kind,
     });
     if (error) throw new Error(error.message);
     return NextResponse.json({ id: data });

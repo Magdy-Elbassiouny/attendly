@@ -25,7 +25,8 @@ export async function GET(request: Request) {
     let rows: (string | number | null | undefined)[][] = [];
     let filename = `${type}_report`;
 
-    if (type === "doctors") {
+    if (type === "doctors" || type === "assistants") {
+      const staffRole = type === "doctors" ? "doctor" : "assistant";
       let q = db
         .from("profiles")
         .select(`
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
           created_at,
           departments (name, name_en)
         `)
-        .eq("role", "doctor")
+        .eq("role", staffRole)
         .order("full_name");
 
       if (deptFilter) q = q.eq("department_id", deptFilter);
@@ -45,7 +46,9 @@ export async function GET(request: Request) {
 
       const docIds = (doctors || []).map((d) => d.id);
       const [assignmentsRes, lecturesRes] = await Promise.all([
-        db.from("doctor_course_assignments").select("doctor_id, course_id").in("doctor_id", docIds),
+        staffRole === "doctor"
+          ? db.from("doctor_course_assignments").select("doctor_id, course_id").in("doctor_id", docIds)
+          : db.from("course_assistants").select("doctor_id:assistant_id, course_id").in("assistant_id", docIds),
         db.from("lecture_sessions").select("created_by, id").in("created_by", docIds),
       ]);
 
@@ -76,7 +79,8 @@ export async function GET(request: Request) {
           d.is_active ? (ar ? "نشط" : "Active") : (ar ? "معطل" : "Deactivated"),
         ];
       });
-      filename = ar ? "تقرير_المحاضرين" : "doctors_report";
+      filename =
+        staffRole === "doctor" ? (ar ? "تقرير_المحاضرين" : "doctors_report") : ar ? "تقرير_المعيدين" : "assistants_report";
     } else if (type === "students") {
       let q = db
         .from("profiles")

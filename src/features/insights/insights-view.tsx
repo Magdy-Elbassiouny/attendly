@@ -29,6 +29,8 @@ export interface InsightStudent {
   university_id: string | null;
   course_id: string;
   course_code: string;
+  /** Lecture and section attendance are judged separately. */
+  kind?: "lecture" | "section";
   eligible: number;
   present: number;
   late: number;
@@ -45,7 +47,19 @@ export interface Insights {
   threshold: number;
   totals: { students: number; breach: number; at_risk: number; insufficient: number; cannot_reach: number; rate: number | null; eligible: number };
   students: InsightStudent[];
-  courses: { id: string; code: string; name: string; lectures: number; eligible: number; rate: number | null; late_share: number | null; breaches: number; at_risk: number }[];
+  courses: {
+    id: string;
+    code: string;
+    name: string;
+    lectures: number;
+    eligible: number;
+    rate: number | null;
+    lecture_rate?: number | null;
+    section_rate?: number | null;
+    late_share: number | null;
+    breaches: number;
+    at_risk: number;
+  }[];
   weekly: { week: string; present: number; late: number; absent: number; rate: number | null }[];
   lectures: { id: string; title: string; scheduled_at: string; code: string; roster: number; absent: number; absence_rate: number }[];
   rejected: { student_id: string; full_name: string; university_id: string | null; total: number; invalid_qr: number; device: number; last_at: string }[];
@@ -136,6 +150,7 @@ export function InsightsView({
           <span className="cell-sub">
             {s.university_id ? `${s.university_id} · ` : ""}
             {s.course_code}
+            {s.kind ? ` · ${t(`kind_${s.kind}`)}` : ""}
           </span>
         </div>
       ),
@@ -183,7 +198,20 @@ export function InsightsView({
       ),
     },
     { id: "lectures", header: t("closedLectures"), label: t("closedLectures"), className: "num", sortValue: (c) => c.lectures, cell: (c) => n(c.lectures) },
-    { id: "rate", header: t("percentage"), label: t("percentage"), sortValue: (c) => c.rate, cell: (c) => <RateCell rate={c.rate} threshold={threshold} label={c.code} /> },
+    {
+      id: "lecture",
+      header: t("lectureRate"),
+      label: t("lectureRate"),
+      sortValue: (c) => c.lecture_rate ?? c.rate,
+      cell: (c) => <RateCell rate={c.lecture_rate === undefined ? c.rate : c.lecture_rate} threshold={threshold} label={c.code} />,
+    },
+    {
+      id: "section",
+      header: t("sectionRate"),
+      label: t("sectionRate"),
+      sortValue: (c) => c.section_rate ?? null,
+      cell: (c) => <RateCell rate={c.section_rate ?? null} threshold={threshold} label={c.code} />,
+    },
     { id: "late", header: t("ins_lateShare"), label: t("ins_lateShare"), className: "num", sortValue: (c) => c.late_share, cell: (c) => (c.late_share === null ? "—" : `${c.late_share}%`) },
     { id: "breach", header: t("ins_breach"), label: t("ins_breach"), className: "num", sortValue: (c) => c.breaches, cell: (c) => n(c.breaches) },
     { id: "risk", header: t("ins_atRisk"), label: t("ins_atRisk"), className: "num", sortValue: (c) => c.at_risk, cell: (c) => n(c.at_risk) },

@@ -54,6 +54,7 @@ export function LectureList({
             <strong className="strong">{l.title}</strong>
           )}
           <span className="cell-sub">
+            {l.kind === "section" && <span className="badge badge-info" style={{ marginInlineEnd: 6 }}>{t("kind_section")}</span>}
             {t("durationLate", { duration: String(l.duration_minutes), late: String(l.late_after_minutes) })}
           </span>
         </div>

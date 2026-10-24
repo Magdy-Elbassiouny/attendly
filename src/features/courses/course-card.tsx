@@ -13,6 +13,8 @@ export interface CourseSummary {
   department?: string | null;
   students: number | null;
   rate: number | null;
+  /** Section attendance, shown apart from the lecture rate. */
+  sectionRate?: number | null;
   lastLecture: { title: string; scheduled_at: string } | null;
   lectureCount: number;
   attendanceOpen?: boolean;
@@ -64,7 +66,7 @@ export function CourseCard({
           </div>
         )}
         <div>
-          <dt>{student ? t("myRate") : t("percentage")}</dt>
+          <dt>{t(role === "assistant" ? "sectionRate" : "lectureRate")}</dt>
           <dd>{course.rate === null ? "—" : `${course.rate}%`}</dd>
         </div>
         <div>
@@ -73,6 +75,11 @@ export function CourseCard({
         </div>
       </dl>
       {course.rate !== null && <Progress value={course.rate} tone={rateTone(course.rate)} label={t("percentage")} />}
+      {course.sectionRate != null && (
+        <p className="text-xs muted">
+          {t("sectionRate")}: <strong className="num">{course.sectionRate}%</strong>
+        </p>
+      )}
       <p className="text-xs muted truncate">
         {course.lastLecture
           ? t("lastLectureOn", {
@@ -89,10 +96,10 @@ export function CourseCard({
         {role === "doctor" && course.attendanceOpen !== undefined && (
           <AttendanceSwitch courseId={course.id} enabled={course.attendanceOpen} />
         )}
-        {role === "doctor" && (
+        {(role === "doctor" || role === "assistant") && (
           <Link className="btn btn-outline btn-sm" href={`${base}/lectures/new?course=${course.id}`}>
             <Plus size={14} aria-hidden />
-            {t("newLecture")}
+            {t(role === "assistant" ? "newSection" : "newLecture")}
           </Link>
         )}
       </div>

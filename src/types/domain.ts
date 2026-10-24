@@ -1,4 +1,5 @@
-export type Role = "super_admin" | "admin" | "doctor" | "student";
+export type Role = "super_admin" | "admin" | "doctor" | "assistant" | "student";
+export type SessionKind = "lecture" | "section";
 export type Status = "present" | "late" | "absent" | "excused";
 export type SessionState = "scheduled" | "active" | "closed" | "cancelled";
 
@@ -38,6 +39,7 @@ export interface Lecture {
   late_after_minutes: number;
   qr_version: number;
   paused: boolean;
+  kind?: SessionKind;
   created_by?: string;
   courses?: { name: string; code: string };
   profiles?: { full_name: string };
