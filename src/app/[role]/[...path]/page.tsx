@@ -29,6 +29,7 @@ import { ManageForm, EnrollmentImport, type Field } from "@/features/admin/manag
 import { DataTable, type TableRow } from "@/components/data-table";
 import { ReportView } from "@/features/reports/report-view";
 import { reportData } from "@/features/reports/data";
+import { AttendanceSwitch } from "@/features/courses/attendance-switch";
 import { AvailableCourses, type AvailableCourse } from "@/features/courses/available-courses";
 import { EditRecord } from "@/features/admin/edit-record";
 import { Preferences } from "@/components/preferences";
@@ -201,10 +202,13 @@ export default async function Portal({
             .join(" · ")}
           actions={
             role === "doctor" && (
-              <Link className="btn btn-primary" href={`/doctor/lectures/new?course=${course.id}`}>
-                <Plus size={16} aria-hidden />
-                {t("newLecture")}
-              </Link>
+              <div className="row" style={{ gap: 12 }}>
+                <AttendanceSwitch courseId={course.id} enabled={course.attendance_enabled ?? true} />
+                <Link className="btn btn-primary" href={`/doctor/lectures/new?course=${course.id}`}>
+                  <Plus size={16} aria-hidden />
+                  {t("newLecture")}
+                </Link>
+              </div>
             )
           }
         />
@@ -470,7 +474,12 @@ export default async function Portal({
         content = (
           <div className="stack">
             {startBlocked && (
-              <Alert tone="warning" icon={Lock} title={t("attendanceDisabledTitle")}>
+              <Alert
+                tone="warning"
+                icon={Lock}
+                title={t("attendanceDisabledTitle")}
+                action={course && <AttendanceSwitch courseId={course.id} enabled={false} />}
+              >
                 {t(role === "doctor" ? "attendanceOffDoctorHint" : "attendanceOffAdminHint")}
               </Alert>
             )}

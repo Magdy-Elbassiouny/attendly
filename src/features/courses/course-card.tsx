@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, BookOpen, Plus } from "lucide-react";
 import { Progress, rateTone } from "@/components/ui/primitives";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { AttendanceSwitch } from "./attendance-switch";
 
 export interface CourseSummary {
   id: string;
@@ -85,6 +86,9 @@ export function CourseCard({
           {t("viewCourse")}
           <ArrowRight size={14} className="flip-rtl" aria-hidden />
         </Link>
+        {role === "doctor" && course.attendanceOpen !== undefined && (
+          <AttendanceSwitch courseId={course.id} enabled={course.attendanceOpen} />
+        )}
         {role === "doctor" && (
           <Link className="btn btn-outline btn-sm" href={`${base}/lectures/new?course=${course.id}`}>
             <Plus size={14} aria-hidden />
