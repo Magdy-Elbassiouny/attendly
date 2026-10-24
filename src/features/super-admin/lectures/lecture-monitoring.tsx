@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Ban, CalendarDays, Download, StopCircle } from "lucide-react";
+import { Ban, CalendarDays, Download, StopCircle, Trash2 } from "lucide-react";
 import { post } from "@/lib/http-client";
 import { toast } from "sonner";
 import type { SessionState } from "@/types/domain";
@@ -54,7 +54,7 @@ export function LectureMonitoring({
 
   const [pendingAction, setPendingAction] = useState<{
     lecture: LectureItem;
-    action: "close" | "cancel";
+    action: "close" | "cancel" | "delete";
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -67,11 +67,16 @@ export function LectureMonitoring({
         session_id: lecture.id,
         action,
       });
-      const newState: SessionState = action === "close" ? "closed" : "cancelled";
-      setLectures((prev) =>
-        prev.map((l) => (l.id === lecture.id ? { ...l, state: newState, paused: false } : l)),
-      );
-      toast.success(action === "close" ? t("sessionTerminated") : t("sessionCancelled"));
+      if (action === "delete") {
+        setLectures((prev) => prev.filter((l) => l.id !== lecture.id));
+        toast.success(t("lectureDeleted"));
+      } else {
+        const newState: SessionState = action === "close" ? "closed" : "cancelled";
+        setLectures((prev) =>
+          prev.map((l) => (l.id === lecture.id ? { ...l, state: newState, paused: false } : l)),
+        );
+        toast.success(action === "close" ? t("sessionTerminated") : t("sessionCancelled"));
+      }
       setPendingAction(null);
     } catch (e) {
       toast.error(t(`errors.${e instanceof Error && e.message === "INVALID_TRANSITION" ? "INVALID_TRANSITION" : "SERVER_ERROR"}`));
@@ -195,6 +200,17 @@ export function LectureMonitoring({
               <Ban size={14} />
             </Button>
           )}
+          {l.state === "cancelled" && (
+            <Button
+              variant="destructive-ghost"
+              size="icon-sm"
+              onClick={() => setPendingAction({ lecture: l, action: "delete" })}
+              aria-label={`${t("deleteLecture")}: ${l.title}`}
+              title={t("deleteLecture")}
+            >
+              <Trash2 size={14} />
+            </Button>
+          )}
         </div>
       ),
     },
@@ -286,12 +302,28 @@ export function LectureMonitoring({
         onClose={() => setPendingAction(null)}
         onConfirm={executeAction}
         busy={submitting}
-        tone={pendingAction?.action === "cancel" ? "danger" : "warning"}
-        title={pendingAction?.action === "close" ? t("closeSession") : t("cancelSession")}
-        description={
-          pendingAction?.action === "close" ? t("confirmCloseSession") : t("confirmCancelSession")
+        tone={pendingAction?.action === "close" ? "warning" : "danger"}
+        title={
+          pendingAction?.action === "close"
+            ? t("closeSession")
+            : pendingAction?.action === "delete"
+              ? t("deleteLecture")
+              : t("cancelSession")
         }
-        confirmLabel={pendingAction?.action === "close" ? t("closeSession") : t("cancelSession")}
+        description={
+          pendingAction?.action === "close"
+            ? t("confirmCloseSession")
+            : pendingAction?.action === "delete"
+              ? t("confirmDeleteLecture")
+              : t("confirmCancelSession")
+        }
+        confirmLabel={
+          pendingAction?.action === "close"
+            ? t("closeSession")
+            : pendingAction?.action === "delete"
+              ? t("deleteLecture")
+              : t("cancelSession")
+        }
       >
         {pendingAction && (
           <div className="subject-box">

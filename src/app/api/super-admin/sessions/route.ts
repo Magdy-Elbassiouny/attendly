@@ -96,9 +96,16 @@ export async function POST(request: Request) {
     const parsed = z
       .object({
         session_id: uuid,
-        action: z.enum(["close", "cancel", "pause", "resume"]),
+        action: z.enum(["close", "cancel", "pause", "resume", "delete"]),
       })
       .parse(body);
+
+    // Deleting is only allowed for cancelled lectures; the function writes its own audit entry.
+    if (parsed.action === "delete") {
+      const { error } = await db.rpc("delete_cancelled_session", { p_session: parsed.session_id });
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ ok: true });
+    }
 
     const { error } = await db.rpc("transition_session", {
       p_session: parsed.session_id,
