@@ -55,6 +55,35 @@ export const lectureWeekSchema = z
       .max(12),
     duration_minutes: z.coerce.number().int().min(1).max(480),
     late_after_minutes: z.coerce.number().int().min(0).max(480),
+    room: z.string().trim().max(80).optional(),
+    description: z.string().trim().max(1000).optional(),
+  })
+  .refine((v) => v.late_after_minutes <= v.duration_minutes);
+/** A weekly recurring schedule; dates and start time are in the university timezone. */
+export const seriesSchema = z
+  .object({
+    course_id: uuid,
+    title: z.string().trim().min(1).max(160),
+    weekdays: z.array(z.coerce.number().int().min(0).max(6)).min(1).max(7),
+    start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    duration_minutes: z.coerce.number().int().min(1).max(480),
+    late_after_minutes: z.coerce.number().int().min(0).max(480),
+    room: z.string().trim().max(80).optional(),
+    description: z.string().trim().max(1000).optional(),
+    starts_on: z.iso.date(),
+    ends_on: z.iso.date(),
+  })
+  .refine((v) => v.late_after_minutes <= v.duration_minutes && v.ends_on >= v.starts_on);
+/** Editing a scheduled lecture: only this one, or this and the following ones of its series. */
+export const lectureUpdateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    scheduled_at: z.iso.datetime({ offset: true }),
+    duration_minutes: z.coerce.number().int().min(1).max(480),
+    late_after_minutes: z.coerce.number().int().min(0).max(480),
+    room: z.string().trim().max(80).optional(),
+    description: z.string().trim().max(1000).optional(),
+    scope: z.enum(["one", "following"]).default("one"),
   })
   .refine((v) => v.late_after_minutes <= v.duration_minutes);
 export const adminSchemas = {

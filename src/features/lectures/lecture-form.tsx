@@ -49,6 +49,8 @@ export function LectureForm({
       course_id: firstCourse,
       week_number: nextWeeks[firstCourse] ?? 1,
       topic: "",
+      room: "",
+      description: "",
       slots: [{ scheduled_at: "" }],
       duration_minutes: 60,
       late_after_minutes: 10,
@@ -84,6 +86,8 @@ export function LectureForm({
               week_number: values.week_number,
               duration_minutes: values.duration_minutes,
               late_after_minutes: values.late_after_minutes,
+              room: values.room.trim(),
+              description: values.description.trim(),
               slots: values.slots.map((s, i) => ({
                 title: titleFor(i, values.slots.length),
                 scheduled_at: new Date(s.scheduled_at).toISOString(),
@@ -145,6 +149,20 @@ export function LectureForm({
               <span className="optional"> · {t("optional")}</span>
             </span>
             <input {...register("topic", { maxLength: 150 })} placeholder={t("lectureTopicPlaceholder")} autoComplete="off" />
+          </label>
+          <label className="field">
+            <span>
+              {t("room")}
+              <span className="optional"> · {t("optional")}</span>
+            </span>
+            <input {...register("room", { maxLength: 80 })} placeholder={t("roomPlaceholder")} autoComplete="off" />
+          </label>
+          <label className="field">
+            <span>
+              {t("lectureDescription")}
+              <span className="optional"> · {t("optional")}</span>
+            </span>
+            <input {...register("description", { maxLength: 1000 })} autoComplete="off" />
           </label>
         </div>
 

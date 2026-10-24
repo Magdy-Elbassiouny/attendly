@@ -20,6 +20,9 @@ import { portalData } from "@/features/portal/data";
 import { Dashboard, type Stats, type RecentRecord } from "@/features/doctors/dashboard";
 import { LectureForm } from "@/features/lectures/lecture-form";
 import { LectureControls } from "@/features/lectures/lecture-controls";
+import { ScheduleView, type ScheduleItem } from "@/features/schedule/schedule-view";
+import { EditLecture } from "@/features/schedule/edit-lecture";
+import { addDays, isDay, monthGrid, startOfWeek, zoned } from "@/lib/schedule";
 import { ManualCheckIn, type ManualCandidate } from "@/features/lectures/manual-check-in";
 import { LectureList } from "@/features/lectures/lecture-list";
 import { CourseCard, type CourseSummary } from "@/features/courses/course-card";
@@ -45,6 +48,7 @@ type Messages = typeof en;
 const SECTION_COPY: Record<string, { title: keyof Messages; description?: keyof Messages; eyebrow?: keyof Messages }> = {
   courses: { title: "courses", description: "coursesDescription", eyebrow: "navTeaching" },
   lectures: { title: "lectures", description: "lecturesDescription", eyebrow: "navTeaching" },
+  schedule: { title: "schedule", description: "scheduleDescription", eyebrow: "navTeaching" },
   attendance: { title: "attendance", description: "attendanceDescription", eyebrow: "navInsights" },
   reports: { title: "reports", description: "reportsDescription", eyebrow: "navInsights" },
   settings: { title: "settings", description: "settingsPersonalHint", eyebrow: "navAccount" },
@@ -376,6 +380,76 @@ export default async function Portal({
         </div>
       );
     }
+  } else if (section === "schedule" && !id) {
+    // Timetable: lectures in the visible range, placed on days in the university timezone.
+    const view = query.view === "month" || query.view === "list" ? query.view : "week";
+    const today = zoned(new Date(), tz).date;
+    const anchor = isDay(query.date) ? query.date : today;
+    const grid = monthGrid(anchor);
+    const [from, to] =
+      view === "month"
+        ? [grid[0], addDays(grid[41], 1)]
+        : view === "week"
+          ? [startOfWeek(anchor), addDays(startOfWeek(anchor), 7)]
+          : [addDays(today, -30), addDays(today, 60)];
+    // A day of padding on each side covers lectures whose UTC date differs from the local one.
+    const { data: rows, error } = await db
+      .from("lecture_sessions")
+      .select("id, course_id, title, scheduled_at, duration_minutes, state, room, series_id")
+      .gte("scheduled_at", `${addDays(from, -1)}T00:00:00Z`)
+      .lt("scheduled_at", `${addDays(to, 1)}T00:00:00Z`)
+      .order("scheduled_at")
+      .limit(2000);
+    if (error) throw new Error("SERVER_ERROR");
+    const lectures = rows || [];
+    const statuses = new Map<string, string>();
+    const lecturerNames = new Map<string, string>();
+    if (role === "student" && lectures.length) {
+      const { data: mine } = await db
+        .from("attendance_records")
+        .select("session_id, status")
+        .eq("student_id", profile.id)
+        .in("session_id", lectures.map((l) => l.id));
+      for (const r of mine || []) statuses.set(r.session_id, r.status);
+      await Promise.all(
+        courses.map(async (c) => {
+          const { data } = await db.rpc("course_lecturers", { p_course: c.id });
+          const names = ((data || []) as { full_name: string }[]).map((l) => l.full_name).join("، ");
+          if (names) lecturerNames.set(c.id, names);
+        }),
+      );
+    }
+    const courseById = new Map(courses.map((c) => [c.id, c]));
+    const items: ScheduleItem[] = lectures
+      .filter((l) => {
+        const day = zoned(l.scheduled_at, tz).date;
+        return day >= from && day < to;
+      })
+      .map((l) => ({
+        id: l.id,
+        course_id: l.course_id,
+        course_code: courseById.get(l.course_id)?.code || "",
+        course_name: courseById.get(l.course_id)?.name || "",
+        title: l.title,
+        scheduled_at: l.scheduled_at,
+        duration_minutes: l.duration_minutes,
+        state: l.state,
+        room: l.room,
+        recurring: !!l.series_id,
+        attendance: role === "student" ? statuses.get(l.id) ?? null : undefined,
+        lecturers: role === "student" ? lecturerNames.get(l.course_id) : undefined,
+      }));
+    content = (
+      <ScheduleView
+        items={items}
+        view={view}
+        anchor={anchor}
+        today={today}
+        timezone={tz}
+        role={role as "doctor" | "student" | "admin"}
+        courses={courseLite}
+      />
+    );
   } else if (section === "lectures" && role !== "student") {
     if (id === "new") {
       header = (
@@ -455,10 +529,16 @@ export default async function Portal({
             }
             eyebrow={course ? `${course.code} · ${course.name}` : undefined}
             title={lecture.title}
-            description={`${date(lecture.scheduled_at)} · ${t("durationLate", {
-              duration: String(lecture.duration_minutes),
-              late: String(lecture.late_after_minutes),
-            })}`}
+            description={[
+              date(lecture.scheduled_at),
+              t("durationLate", {
+                duration: String(lecture.duration_minutes),
+                late: String(lecture.late_after_minutes),
+              }),
+              lecture.room ? `${t("room")}: ${lecture.room}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
             actions={
               <div className="row" style={{ gap: 8 }}>
                 {lecture.state === "active" && lecture.paused ? (
@@ -522,6 +602,7 @@ export default async function Portal({
                   </span>
                 </div>
                 <div className="row" style={{ gap: 8 }}>
+                  {lecture.state === "scheduled" && <EditLecture lecture={lecture} />}
                   {(lecture.state === "active" || lecture.state === "closed") && (
                     <ManualCheckIn sessionId={id} students={manualCandidates} />
                   )}
@@ -980,7 +1061,7 @@ export default async function Portal({
     const studentCourses = role === "student" && section === "courses";
     header = copy ? (
       <PageHeader
-        eyebrow={studentCourses ? t("navLearning") : copy.eyebrow ? t(copy.eyebrow) : undefined}
+        eyebrow={role === "student" && (studentCourses || section === "schedule") ? t("navLearning") : copy.eyebrow ? t(copy.eyebrow) : undefined}
         title={t(role === "admin" && section === "courses" ? "coursesAll" : copy.title)}
         description={
           studentCourses ? t("studentCoursesDescription") : copy.description ? t(copy.description) : undefined

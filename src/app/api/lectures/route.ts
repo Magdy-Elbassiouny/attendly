@@ -19,6 +19,8 @@ export async function POST(request: Request) {
         p_slots: w.slots.map((s) => s.scheduled_at),
         p_duration: w.duration_minutes,
         p_late: w.late_after_minutes,
+        p_room: w.room || null,
+        p_description: w.description || null,
       });
       if (error) throw new Error(error.message);
       const ids = (data || []) as string[];

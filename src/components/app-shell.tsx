@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   BookOpen,
+  CalendarClock,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -129,6 +130,7 @@ const NAV: Record<Role, NavSection[]> = {
       label: "navTeaching",
       items: [
         { path: "courses", label: "courses", icon: BookOpen },
+        { path: "schedule", label: "schedule", icon: CalendarClock },
         { path: "lectures", label: "lectures", icon: CalendarDays },
       ],
     },
@@ -160,6 +162,7 @@ const NAV: Record<Role, NavSection[]> = {
       label: "navLearning",
       items: [
         { path: "courses", label: "courses", icon: BookOpen },
+        { path: "schedule", label: "schedule", icon: CalendarClock },
         { path: "attendance", label: "attendanceHistory", icon: ClipboardCheck },
       ],
     },

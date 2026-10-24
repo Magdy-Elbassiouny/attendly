@@ -3691,3 +3691,265 @@ html[lang="ar"] .form-section-title {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Schedule / timetable
+   ========================================================================== */
+.schedule-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.schedule-toolbar .segmented > a {
+  min-width: 64px;
+  justify-content: center;
+}
+.schedule-range {
+  font-size: var(--text-sm);
+  margin-inline-start: var(--space-2);
+  white-space: nowrap;
+}
+.btn-icon-sm {
+  padding-inline: 8px;
+}
+.schedule-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.schedule-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 160px;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.schedule-day > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.schedule-day > header strong {
+  color: var(--text);
+}
+.schedule-day.is-today {
+  border-color: var(--primary-soft-border);
+  background: var(--primary-soft);
+}
+.schedule-empty {
+  color: var(--text-subtle);
+  font-size: var(--text-xs);
+  text-align: center;
+  padding-top: var(--space-3);
+}
+.schedule-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--primary);
+  background: var(--surface-elevated);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.schedule-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+.schedule-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.schedule-card.state-active {
+  border-inline-start-color: var(--success);
+}
+.schedule-card.state-closed {
+  border-inline-start-color: var(--text-subtle);
+}
+.schedule-card.state-cancelled {
+  border-inline-start-color: var(--danger);
+  opacity: 0.7;
+}
+.schedule-card.state-cancelled .schedule-card-title {
+  text-decoration: line-through;
+}
+.schedule-card-time,
+.schedule-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.schedule-card-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.schedule-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.schedule-month-head {
+  padding: 8px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.schedule-month-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 96px;
+  min-width: 0;
+  padding: 6px;
+  border-bottom: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--text-xs);
+}
+.schedule-month-cell:nth-child(7n) {
+  border-inline-end: 0;
+}
+.schedule-month-cell:hover {
+  background: var(--neutral-soft);
+}
+.schedule-month-cell.is-out {
+  color: var(--text-subtle);
+  background: color-mix(in srgb, var(--neutral-soft) 40%, transparent);
+}
+.schedule-month-cell.is-today > .num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-weight: 700;
+}
+.schedule-chip {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--primary-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+}
+.schedule-chip.state-cancelled {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  text-decoration: line-through;
+}
+.schedule-chip.state-closed {
+  background: var(--neutral-soft);
+  color: var(--text-muted);
+}
+.schedule-more {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.schedule-dot {
+  display: none;
+}
+.schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.schedule-list-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.schedule-list-day {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  padding-top: 8px;
+}
+.schedule-list-day strong {
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+/* Phones and tablets: days stack, the month grid shows dots instead of chips. */
+@media (max-width: 900px) {
+  .schedule-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .schedule-day {
+    min-height: 0;
+  }
+  .schedule-day:not(:has(.schedule-card)) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .schedule-day:not(:has(.schedule-card)) > header {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .schedule-day:not(:has(.schedule-card)) .schedule-empty {
+    padding-top: 0;
+  }
+}
+@media (max-width: 640px) {
+  .schedule-month-cell {
+    min-height: 52px;
+    align-items: center;
+  }
+  .schedule-chip,
+  .schedule-more {
+    display: none;
+  }
+  .schedule-dot {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--primary);
+  }
+  .schedule-range {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+  .schedule-toolbar > .row.grow {
+    justify-content: stretch;
+  }
+  .schedule-toolbar > .row.grow > * {
+    flex: 1;
+  }
+}
+.schedule-filter {
+  width: auto;
+  max-width: 260px;
+}
+@media (max-width: 640px) {
+  .schedule-filter {
+    max-width: none;
+  }
+}
