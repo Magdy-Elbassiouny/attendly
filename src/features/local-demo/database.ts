@@ -61,6 +61,7 @@ async function initialize() {
     "202610240024_check_in_concurrency.sql",
     "202610240025_assistant_role.sql",
     "202610240026_assistants_sections.sql",
+    "202610240027_admin_created_accounts.sql",
   ])
     await db.exec(await readFile(path.join(process.cwd(), "supabase/migrations", file), "utf8"));
   return db;

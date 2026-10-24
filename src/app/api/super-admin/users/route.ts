@@ -43,6 +43,8 @@ export async function POST(request: Request) {
         email: parsed.email,
         password: parsed.password,
         email_confirm: true,
+        // Lets staff accounts through while student self-registration is closed (server-only field).
+        app_metadata: { admin_created: true },
         user_metadata: {
           full_name: parsed.full_name,
           phone: parsed.phone,
