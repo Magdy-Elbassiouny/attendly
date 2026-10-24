@@ -193,8 +193,9 @@ export function StudentsManagement({
       );
       toast.success(t("saved"));
       setEditingStudent(null);
-    } catch {
-      toast.error(t("errors.INVALID_INPUT"));
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      toast.error(t(code === "UNIVERSITY_ID_TAKEN" || code === "FORBIDDEN" ? `errors.${code}` : "errors.INVALID_INPUT"));
     } finally {
       setSubmitting(false);
     }

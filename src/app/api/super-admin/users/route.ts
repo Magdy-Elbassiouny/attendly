@@ -121,33 +121,14 @@ export async function POST(request: Request) {
         })
         .parse(body);
 
-      const { data: oldProfile } = await db
-        .from("profiles")
-        .select("*")
-        .eq("id", parsed.user_id)
-        .single();
-      if (!oldProfile) throw new Error("NOT_FOUND");
-
-      const { error } = await db
-        .from("profiles")
-        .update({
-          full_name: parsed.full_name,
-          ...(parsed.university_id !== undefined ? { university_id: parsed.university_id } : {}),
-          ...(parsed.phone !== undefined ? { phone: parsed.phone || null } : {}),
-          department_id: parsed.department_id || null,
-          academic_level_id: parsed.academic_level_id || null,
-        })
-        .eq("id", parsed.user_id);
-
-      if (error) throw new Error("INVALID_INPUT");
-
-      await db.from("audit_logs").insert({
-        actor_id: user.id,
-        action: "PROFILE_UPDATED",
-        resource: "profiles",
-        resource_id: parsed.user_id,
-        details: { old: oldProfile, updated: parsed },
-      });
+      // Only the fields sent are changed; the database function validates and audits the edit.
+      const changes: Record<string, string | null> = { full_name: parsed.full_name };
+      if (parsed.university_id !== undefined) changes.university_id = parsed.university_id;
+      if (parsed.phone !== undefined) changes.phone = parsed.phone || null;
+      if (parsed.department_id !== undefined) changes.department_id = parsed.department_id || null;
+      if (parsed.academic_level_id !== undefined) changes.academic_level_id = parsed.academic_level_id || null;
+      const { error } = await db.rpc("admin_update_profile", { p_user: parsed.user_id, p_changes: changes });
+      if (error) throw new Error(error.message);
 
       return NextResponse.json({ ok: true });
     }
