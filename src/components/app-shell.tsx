@@ -25,6 +25,7 @@ import {
   Settings,
   ShieldCheck,
   TrendingUp,
+  Sparkles,
   UserRound,
   Users,
   X,
@@ -71,6 +72,7 @@ const NAV: Record<Role, NavSection[]> = {
       label: "navInsights",
       items: [
         { path: "attendance", label: "attendanceAnalytics", icon: TrendingUp },
+        { path: "ai-insights", label: "aiInsights", icon: Sparkles },
         { path: "reports", label: "reportsCenter", icon: FileSpreadsheet },
       ],
     },
@@ -140,6 +142,7 @@ const NAV: Record<Role, NavSection[]> = {
       label: "navInsights",
       items: [
         { path: "attendance", label: "attendance", icon: ClipboardCheck },
+        { path: "ai-insights", label: "aiInsights", icon: Sparkles },
         { path: "reports", label: "reports", icon: FileSpreadsheet },
       ],
     },

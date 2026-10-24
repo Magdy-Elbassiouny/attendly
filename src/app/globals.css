@@ -4114,3 +4114,16 @@ html[lang="ar"] .form-section-title {
   align-items: start;
   gap: var(--space-3);
 }
+
+/* Attendance insights */
+.insight-summary { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; font-size: 14px; }
+.insight-ai { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-2); display: grid; gap: 6px; font-size: 14px; }
+.insight-ai p { margin: 0; }
+.insight-ai .eyebrow { display: inline-flex; align-items: center; gap: 4px; }
+.insight-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.insight-list li > a, .insight-list li > div { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: var(--radius-md); color: inherit; text-decoration: none; flex-wrap: wrap; }
+.insight-list li > a:hover { background: var(--surface-2); }
+.insight-list .grow { display: grid; min-width: 0; }
+.insight-how { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; color: var(--text-muted); }
+.insight-how li { display: flex; gap: 8px; align-items: flex-start; }
+.insight-how svg { flex: none; margin-top: 2px; }

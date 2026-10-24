@@ -24,6 +24,8 @@ import { ScheduleView, type ScheduleItem } from "@/features/schedule/schedule-vi
 import { NotificationCenter } from "@/features/notifications/notification-center";
 import type { NotificationRow } from "@/lib/notifications/render";
 import { emailConfigured } from "@/lib/notifications/email";
+import { InsightsView, type Insights } from "@/features/insights/insights-view";
+import { aiConfigured } from "@/lib/insights/summary";
 import { EditLecture } from "@/features/schedule/edit-lecture";
 import { addDays, isDay, monthGrid, startOfWeek, zoned } from "@/lib/schedule";
 import { ManualCheckIn, type ManualCandidate } from "@/features/lectures/manual-check-in";
@@ -53,6 +55,7 @@ const SECTION_COPY: Record<string, { title: keyof Messages; description?: keyof 
   lectures: { title: "lectures", description: "lecturesDescription", eyebrow: "navTeaching" },
   schedule: { title: "schedule", description: "scheduleDescription", eyebrow: "navTeaching" },
   notifications: { title: "notifications", eyebrow: "navAccount" },
+  "ai-insights": { title: "aiInsights", description: "aiInsightsDescription", eyebrow: "navInsights" },
   attendance: { title: "attendance", description: "attendanceDescription", eyebrow: "navInsights" },
   reports: { title: "reports", description: "reportsDescription", eyebrow: "navInsights" },
   settings: { title: "settings", description: "settingsPersonalHint", eyebrow: "navAccount" },
@@ -384,6 +387,12 @@ export default async function Portal({
         </div>
       );
     }
+  } else if (section === "ai-insights" && !id && role === "doctor") {
+    const { data: insights, error } = await db.rpc("attendance_insights");
+    if (error) throw new Error("SERVER_ERROR");
+    content = (
+      <InsightsView data={insights as Insights} scope="doctor" lectureHrefBase="/doctor/lectures" timezone={tz} aiAvailable={aiConfigured()} />
+    );
   } else if (section === "notifications" && !id) {
     const [{ data: list }, { data: prefs }] = await Promise.all([
       db.from("notifications").select("id, kind, params, link, created_at, read_at").order("created_at", { ascending: false }).limit(100),

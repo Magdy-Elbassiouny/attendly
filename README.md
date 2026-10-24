@@ -1,4 +1,4 @@
-# Attendly — Smart Attendance System
+# AttendX — Smart Attendance System
 
 A Next.js App Router application for university attendance, built with strict TypeScript, Supabase Auth/Postgres/Realtime, Tailwind, shadcn-style primitives, next-intl, React Hook Form, Zod, TanStack Table, Recharts, QRCode, html5-qrcode, and ExcelJS.
 
@@ -38,15 +38,15 @@ Without environment configuration `/` explains setup. `/login` and `/register` c
 
 ## Supabase setup
 
-Use a new project. With the Supabase CLI, run `supabase link --project-ref YOUR_PROJECT_REF` followed by `supabase db push`. Alternatively apply the SQL files, in filename order, through the Supabase SQL editor:
+Use a new project. With the Supabase CLI, run `supabase link --project-ref YOUR_PROJECT_REF` followed by `supabase db push`. Alternatively apply **every** SQL file in `supabase/migrations`, in filename order, through the Supabase SQL editor. Each migration is idempotent; run a migration before deploying code that depends on it.
 
-- `supabase/migrations/202610200001_initial.sql`
-- `supabase/migrations/202610200002_analytics.sql`
-- `supabase/migrations/202610200003_registration_policy.sql`
-- `supabase/migrations/202610200004_report_summary.sql`
-- `supabase/migrations/202610200005_course_lecturers.sql`
-- `supabase/migrations/202610200006_super_admin_role.sql`
-- `supabase/migrations/202610200007_super_admin.sql`
+Recent migrations of note:
+
+- `202610240019_attendance_security_events.sql` — logs rejected check-ins (90-day retention) for administrator review.
+- `202610240020_lecture_schedules.sql` — weekly recurring lecture schedules, rooms, descriptions, editing one or following lectures.
+- `202610240021_metric_contract.sql` — dashboard and report metrics in the university timezone with the configured threshold (see `docs/metrics.md`).
+- `202610240022_notifications.sql` — in-app notifications, preferences, email queue, lecture reminders. Reminders run every 5 minutes through **pg_cron** when the extension is enabled (Database → Extensions → `pg_cron`, then re-run the migration); otherwise the daily `/api/cron` call sends them.
+- `202610240023_attendance_insights.sql` — the `attendance_insights` function and the AI summary cache.
 
 For local Supabase, install Docker and the Supabase CLI, then run `supabase start` and `supabase db reset`. Local configuration requires email confirmation; inspect confirmation mail in the local mail interface.
 
@@ -133,6 +133,30 @@ Late is strictly after `started_at + late_after_minutes`. Present and Late count
 
 Dynamic QR reduces casual sharing and **does not prove physical presence**.
 
+## Environment variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Supabase project |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | server-only operations (check-in, rate limits, email queue) |
+| `QR_SIGNING_SECRET` | yes | signs rotating QR tokens (32+ random characters) |
+| `CRON_SECRET` | yes | protects `/api/cron` |
+| `APP_URL`, `UNIVERSITY_EMAIL_DOMAINS` | yes | links in emails, allowed sign-up domains |
+| `RESEND_API_KEY`, `NOTIFICATIONS_FROM` | optional | email copies of notifications; without them notifications stay in-app |
+| `ANTHROPIC_API_KEY` | optional | AI-written insight summaries; without it the deterministic summary is shown |
+
+## Attendance insights
+
+`/doctor/ai-insights` (own courses) and `/super-admin/ai-insights` (all courses) are computed by the `attendance_insights` database function under the caller's RLS. Everything is rule-based and explained on the page:
+
+- **Below minimum** — at least 3 counted lectures and a rate under the threshold (a fact).
+- **Needs attention** — at least 3 counted lectures and within 10 points above the threshold, or absent from 2 of the last 3 (a prompt, not a prediction).
+- **Best possible** — the rate if the student attends every remaining scheduled lecture; under the threshold means the minimum can no longer be reached.
+- Weekly trend, course comparison with late share, lectures with ≥40% absence.
+- **Review signals** (administrators only) — repeated rejected check-ins and check-in bursts in one minute. They never trigger actions.
+
+With `ANTHROPIC_API_KEY` set, an "AI summary" button sends only aggregated, de-identified numbers (course codes, counts, rates — no names, IDs or titles) to Claude (`claude-opus-5-5`). Results are cached per day and input in `ai_insight_snapshots`, limited to 10 new summaries per user per day, and time out after 13 seconds.
+
 ## Expiration scheduler
 
 Expired lectures reject attendance immediately using database time, even if the scheduler is delayed. `/api/cron` materializes absences and closes expired sessions. It requires `Authorization: Bearer CRON_SECRET`.
@@ -142,10 +166,10 @@ Expired lectures reject attendance immediately using database time, even if the 
 ## Routes and architecture
 
 - Public: `/`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/callback`.
-- Super Admin: `/super-admin/dashboard`, `/super-admin/doctors`, `/super-admin/students`, `/super-admin/courses`, `/super-admin/lectures`, `/super-admin/qr-sessions`, `/super-admin/attendance`, `/super-admin/reports`, `/super-admin/audit-logs`, `/super-admin/settings`.
+- Super Admin: `/super-admin/dashboard`, `/super-admin/doctors`, `/super-admin/students`, `/super-admin/courses`, `/super-admin/lectures`, `/super-admin/qr-sessions`, `/super-admin/attendance`, `/super-admin/ai-insights`, `/super-admin/reports`, `/super-admin/audit-logs`, `/super-admin/settings`.
 - Admin: `/admin/dashboard`, `/admin/doctors`, `/admin/students`, `/admin/courses`, `/admin/enrollments`, `/admin/departments`, `/admin/settings`, `/admin/audit-logs`.
-- Doctor: `/doctor/dashboard`, `/doctor/courses`, `/doctor/courses/[id]`, `/doctor/lectures`, `/doctor/lectures/new`, `/doctor/lectures/[id]`, `/doctor/lectures/[id]/qr`, `/doctor/attendance`, `/doctor/reports`, `/doctor/settings`.
-- Student: `/student/dashboard`, `/student/scan`, `/student/courses`, `/student/attendance`, `/student/profile`, `/student/settings`.
+- Doctor: `/doctor/dashboard`, `/doctor/schedule`, `/doctor/notifications`, `/doctor/ai-insights`, `/doctor/courses`, `/doctor/courses/[id]`, `/doctor/lectures`, `/doctor/lectures/new`, `/doctor/lectures/[id]`, `/doctor/lectures/[id]/qr`, `/doctor/attendance`, `/doctor/reports`, `/doctor/settings`.
+- Student: `/student/dashboard`, `/student/scan`, `/student/schedule`, `/student/notifications`, `/student/courses`, `/student/attendance`, `/student/profile`, `/student/settings`.
 - Check-in: `/attendance/check-in?token=…`.
 - Print/PDF: `/reports/print` renders all authorized filtered rows (up to 1,000); the browser's Print → Save as PDF preserves Arabic shaping.
 
