@@ -68,16 +68,27 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
       // A closed registration would otherwise surface as a generic database error from Auth.
       const { data: settings } = await serviceClient().from("system_settings").select("registration_enabled").eq("id", true).single();
       if (settings?.registration_enabled === false) throw new Error("REGISTRATION_DISABLED");
-      const { error } = await db.auth.signUp({
+      // Verification emails are paused: the account is created already confirmed (no email is
+      // sent) and the student is signed straight in. The signup trigger still applies its checks.
+      const { error } = await serviceClient().auth.admin.createUser({
         email,
         password,
-        options: {
-          emailRedirectTo: `${base}/auth/callback`,
-          data: { full_name, university_id, phone, department_id, academic_level_id },
-        },
+        email_confirm: true,
+        user_metadata: { full_name, university_id, phone, department_id, academic_level_id },
       });
-      if (error) throw new Error(emailError(error) || (error.code === "signup_disabled" ? "REGISTRATION_DISABLED" : "INVALID_INPUT"));
-      return NextResponse.json({ ok: true });
+      if (error) {
+        console.error("student signup failed:", error.message);
+        throw new Error(
+          /already|registered|exists/i.test(error.message || "")
+            ? "EMAIL_EXISTS"
+            : /REGISTRATION_DISABLED/.test(error.message || "")
+              ? "REGISTRATION_DISABLED"
+              : "INVALID_INPUT",
+        );
+      }
+      const { error: signInError } = await db.auth.signInWithPassword({ email, password });
+      if (signInError) throw new Error("UNAUTHENTICATED");
+      return NextResponse.json({ redirect: "/student/dashboard" });
     }
     if (action === "resend-verification") {
       const email = z.email().safeParse(String(input.email || "").trim().toLowerCase());
@@ -95,8 +106,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     if (action === "login") {
       const parsed = loginSchema.safeParse(input);
       if (!parsed.success) throw new Error("INVALID_INPUT");
-      const { error } = await db.auth.signInWithPassword(parsed.data);
-      // Supabase only reports an unconfirmed email after the password matched.
+      let { error } = await db.auth.signInWithPassword(parsed.data);
+      // Supabase only reports an unconfirmed email after the password matched, so accounts left
+      // waiting for a verification email can be confirmed here while those emails are paused.
+      if (error?.code === "email_not_confirmed") {
+        const admin = serviceClient();
+        const { data: pending } = await admin
+          .from("profiles")
+          .select("id")
+          .eq("email", parsed.data.email.toLowerCase())
+          .single();
+        if (pending) await admin.auth.admin.updateUserById(pending.id, { email_confirm: true });
+        ({ error } = await db.auth.signInWithPassword(parsed.data));
+      }
       if (error) throw new Error(error.code === "email_not_confirmed" ? "EMAIL_NOT_CONFIRMED" : "UNAUTHENTICATED");
       const { profile } = await identity();
       const next = parsed.data.next;
