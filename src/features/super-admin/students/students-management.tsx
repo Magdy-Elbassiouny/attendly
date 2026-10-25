@@ -21,6 +21,7 @@ import { FormField, Pagination, StatusBadge } from "@/components/ui/controls";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { AddStudent } from "./add-student";
 
 export interface StudentRecord {
   id: string;
@@ -348,6 +349,7 @@ export function StudentsManagement({
         description={t("studentsPageDescription", { total: n(totalCount) })}
         actions={
           <>
+            <AddStudent departments={departments} levels={levels} />
             <a
               className="btn btn-outline btn-sm"
               href={`/api/super-admin/reports?type=students&format=csv&locale=${locale}`}

@@ -22,8 +22,11 @@ export async function POST(request: Request) {
           phone,
           department_id: uuid.nullable().optional(),
           password: z.string().min(12).max(128),
-          // Lecturer or teaching assistant: separate account types, never both.
-          role: z.enum(["doctor", "assistant"]).default("doctor"),
+          // Lecturer, teaching assistant or student: separate account types, never more than one.
+          role: z.enum(["doctor", "assistant", "student"]).default("doctor"),
+          // Students only.
+          university_id: z.string().trim().min(2).max(40).optional(),
+          academic_level_id: uuid.nullable().optional(),
         })
         .parse(body);
 
@@ -39,6 +42,14 @@ export async function POST(request: Request) {
       }
 
       const admin = serviceClient();
+      const student = parsed.role === "student";
+      if (student && parsed.university_id) {
+        const { count } = await admin
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .eq("university_id", parsed.university_id);
+        if (count) throw new Error("UNIVERSITY_ID_TAKEN");
+      }
       // A short-lived grant for this exact email lets the staff account through while student
       // self-registration is closed; the signup trigger consumes it.
       const { error: grantError } = await admin
@@ -53,6 +64,8 @@ export async function POST(request: Request) {
           full_name: parsed.full_name,
           phone: parsed.phone,
           ...(parsed.department_id ? { department_id: parsed.department_id } : {}),
+          ...(student && parsed.university_id ? { university_id: parsed.university_id } : {}),
+          ...(student && parsed.academic_level_id ? { academic_level_id: parsed.academic_level_id } : {}),
         },
       });
       await admin.from("staff_signup_grants").delete().eq("email", parsed.email);
@@ -63,19 +76,23 @@ export async function POST(request: Request) {
         );
       }
 
-      // Promote through the audited role function; undo the account if that fails.
-      const { error: roleError } = await db.rpc("set_user_role", {
-        p_user: created.user.id,
-        p_role: parsed.role,
-      });
-      if (roleError) {
-        await admin.auth.admin.deleteUser(created.user.id);
-        throw new Error(roleError.message);
+      // New accounts start as students; staff are promoted through the audited role function,
+      // and the account is removed again if that fails.
+      if (!student) {
+        const { error: roleError } = await db.rpc("set_user_role", {
+          p_user: created.user.id,
+          p_role: parsed.role,
+        });
+        if (roleError) {
+          await admin.auth.admin.deleteUser(created.user.id);
+          throw new Error(roleError.message);
+        }
       }
 
-      await db.from("audit_logs").insert({
+      // audit_logs has no client insert policy; the trusted server writes it.
+      await admin.from("audit_logs").insert({
         actor_id: user.id,
-        action: parsed.role === "assistant" ? "ASSISTANT_CREATED" : "DOCTOR_CREATED",
+        action: student ? "STUDENT_CREATED" : parsed.role === "assistant" ? "ASSISTANT_CREATED" : "DOCTOR_CREATED",
         resource: "profiles",
         resource_id: created.user.id,
         details: { email: parsed.email, full_name: parsed.full_name },

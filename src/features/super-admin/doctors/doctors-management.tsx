@@ -904,7 +904,7 @@ export function DoctorsManagement({
 }
 
 /** A random 16-character password (no look-alike characters). */
-function randomPassword() {
+export function randomPassword() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%";
   const bytes = crypto.getRandomValues(new Uint32Array(16));
   return Array.from(bytes, (b) => chars[b % chars.length]).join("");
