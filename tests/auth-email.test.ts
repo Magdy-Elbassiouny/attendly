@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { emailError } from "@/lib/auth/email-errors";
+import { emailError, signInError } from "@/lib/auth/email-errors";
 import { apiError } from "@/lib/security/http";
 
 describe("auth email errors", () => {
@@ -18,6 +18,14 @@ describe("auth email errors", () => {
     const res = apiError(new Error("EMAIL_RATE_LIMIT"));
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "EMAIL_RATE_LIMIT" });
+  });
+  it("doesn't report Supabase's sign-in limit as a wrong password", () => {
+    expect(signInError({ code: "over_request_rate_limit", status: 429 })).toBe("RATE_LIMIT");
+    expect(signInError({ code: "invalid_credentials", status: 400 })).toBe("UNAUTHENTICATED");
+    expect(signInError({ code: "email_not_confirmed", status: 400 })).toBe("EMAIL_NOT_CONFIRMED");
+  });
+  it("tells a student whose account was created that only the sign-in is pending", async () => {
+    expect(await apiError(new Error("ACCOUNT_CREATED_SIGN_IN")).json()).toEqual({ error: "ACCOUNT_CREATED_SIGN_IN" });
   });
   it("reports an unconfirmed email as its own code", async () => {
     expect(await apiError(new Error("EMAIL_NOT_CONFIRMED")).json()).toEqual({ error: "EMAIL_NOT_CONFIRMED" });

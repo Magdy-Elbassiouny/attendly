@@ -7,7 +7,7 @@ import { loginSchema, registerSchema } from "@/lib/validation/schemas";
 import { identity } from "@/lib/auth/session";
 import { demoConfig, demoEnabled } from "@/features/local-demo/database";
 import { demoSign, passwordMatches } from "@/features/local-demo/security";
-import { emailError } from "@/lib/auth/email-errors";
+import { emailError, signInError } from "@/lib/auth/email-errors";
 
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   try {
@@ -86,8 +86,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
               : "INVALID_INPUT",
         );
       }
-      const { error: signInError } = await db.auth.signInWithPassword({ email, password });
-      if (signInError) throw new Error("UNAUTHENTICATED");
+      // The account exists from here on, so a failed sign-in (Supabase limits password grants per
+      // IP, and every student reaches it from the server's IP) must not read as a failed sign-up.
+      const { error: sessionError } = await db.auth.signInWithPassword({ email, password });
+      if (sessionError) {
+        console.error("sign-in after signup failed:", sessionError.status, sessionError.code);
+        throw new Error("ACCOUNT_CREATED_SIGN_IN");
+      }
       return NextResponse.json({ redirect: "/student/dashboard" });
     }
     if (action === "resend-verification") {
@@ -119,7 +124,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
         if (pending) await admin.auth.admin.updateUserById(pending.id, { email_confirm: true });
         ({ error } = await db.auth.signInWithPassword(parsed.data));
       }
-      if (error) throw new Error(error.code === "email_not_confirmed" ? "EMAIL_NOT_CONFIRMED" : "UNAUTHENTICATED");
+      if (error) throw new Error(signInError(error));
       const { profile } = await identity();
       const next = parsed.data.next;
       return NextResponse.json({

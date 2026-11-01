@@ -8,3 +8,9 @@ export function emailError(error: { code?: string; status?: number; message?: st
   if (/sending|smtp|deliver/i.test(error.message || "")) return "EMAIL_SEND_FAILED";
   return null;
 }
+
+/** Password sign-in errors -> app codes. Supabase's per-IP limit is not a wrong password. */
+export function signInError(error: { code?: string; status?: number }) {
+  if (error.code === "over_request_rate_limit" || error.status === 429) return "RATE_LIMIT";
+  return error.code === "email_not_confirmed" ? "EMAIL_NOT_CONFIRMED" : "UNAUTHENTICATED";
+}
