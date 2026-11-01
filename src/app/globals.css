@@ -2665,6 +2665,37 @@ html[lang="ar"] .nav-section-label {
   min-width: 44px;
   justify-content: center;
 }
+.scanner-zoom-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-basis: 100%;
+}
+.scanner-zoom-control input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: #2563eb;
+}
+.scanner-zoom-control button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  border: 1px solid currentColor;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.scanner-zoom-control button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .scanner-viewport video {
   /* The viewport takes the camera's aspect ratio, so the video fills it without cropping. */
   width: 100% !important;
@@ -2678,12 +2709,12 @@ html[lang="ar"] .nav-section-label {
   display: none !important;
 }
 .scanner-frame {
-  /* Matches the square scan box (68% of the shorter side) whatever the camera's shape. */
+  /* Matches the square scan box (SCAN_BOX in scanner.tsx) whatever the camera's shape. */
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 68cqmin;
-  height: 68cqmin;
+  width: 92cqmin;
+  height: 92cqmin;
   translate: -50% -50%;
   pointer-events: none;
   z-index: 2;
