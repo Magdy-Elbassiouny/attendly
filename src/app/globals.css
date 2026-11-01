@@ -2847,6 +2847,23 @@ details.disclosure > div {
   padding: 0 var(--space-4) var(--space-4);
 }
 
+/* Create-lecture form: wider, with larger and clearer supporting text. */
+.lecture-form {
+  max-width: 960px;
+}
+.lecture-form .required {
+  color: var(--danger-text);
+}
+.lecture-form details .optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.lecture-form .field-hint,
+.lecture-form .text-xs {
+  font-size: var(--text-sm);
+  color: color-mix(in srgb, var(--text) 45%, var(--text-muted));
+}
+
 /* Attendance result */
 .result {
   max-width: 460px;

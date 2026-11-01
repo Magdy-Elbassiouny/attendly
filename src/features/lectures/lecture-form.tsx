@@ -4,13 +4,27 @@ import Link from "next/link";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { AlertCircle, BookOpen, Globe, Info, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, BookOpen, CalendarClock, ChevronDown, Globe, Info, Plus, Trash2 } from "lucide-react";
 import type { Course } from "@/types/domain";
 import { post } from "@/lib/http-client";
 import { Button } from "@/components/ui/button";
 import { Alert, Card, EmptyState } from "@/components/ui/primitives";
 
 const MAX_SLOTS = 12;
+
+/** Marks a required field; screen readers get aria-required on the control instead. */
+const Required = () => (
+  <span className="required" aria-hidden>
+    {" *"}
+  </span>
+);
+
+/** Today's date with the next five-minute mark, as a datetime-local value. */
+function nextStartToday() {
+  const d = new Date(Math.ceil(Date.now() / 300_000) * 300_000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 /**
  * A week's lecture: one start time per group. Each time becomes its own session with its own
@@ -61,6 +75,7 @@ export function LectureForm({
   const week = useWatch({ control, name: "week_number" });
   const topic = useWatch({ control, name: "topic" });
   const kind = useWatch({ control, name: "kind" });
+  const slots = useWatch({ control, name: "slots" });
   if (!courses.length)
     return (
       <Card>
@@ -77,7 +92,7 @@ export function LectureForm({
       .join(" · ") + (topic?.trim() ? ` — ${topic.trim()}` : "");
   const invalid = (k: "week_number" | "duration_minutes" | "late_after_minutes") => (errors[k] ? true : undefined);
   return (
-    <Card title={t("lectureDetails")} description={t("weeklyLectureHint")} className="stack" style={{ maxWidth: 760 }}>
+    <Card title={t("lectureDetails")} description={t("weeklyLectureHint")} className="stack lecture-form">
       <form
         className="stack-sm"
         noValidate
@@ -115,10 +130,18 @@ export function LectureForm({
             {t(`errors.${error}`)}
           </Alert>
         )}
+        <p className="field-hint">
+          <Required />
+          {t("requiredHint")}
+        </p>
         <div className="form-grid">
           <label className="field wide">
-            {t("course_id")}
+            <span>
+              {t("course_id")}
+              <Required />
+            </span>
             <select
+              aria-required
               {...register("course_id", {
                 required: true,
                 onChange: (e) => setValue("week_number", nextWeeks[e.target.value] ?? 1),
@@ -132,10 +155,14 @@ export function LectureForm({
             </select>
           </label>
           <label className="field">
-            {t("weekNumber")}
+            <span>
+              {t("weekNumber")}
+              <Required />
+            </span>
             <input
               type="number"
               inputMode="numeric"
+              aria-required
               min={1}
               max={60}
               {...register("week_number", { valueAsNumber: true, required: true, min: 1, max: 60 })}
@@ -147,36 +174,18 @@ export function LectureForm({
               <span className="field-hint">{t("weekNumberHint")}</span>
             )}
           </label>
-          <label className="field">
-            <span>
-              {t("lectureTopic")}
-              <span className="optional"> · {t("optional")}</span>
-            </span>
-            <input {...register("topic", { maxLength: 150 })} placeholder={t("lectureTopicPlaceholder")} autoComplete="off" />
-          </label>
           {role !== "assistant" && (
             <label className="field">
-              {t("sessionKind")}
-              <select {...register("kind")}>
+              <span>
+                {t("sessionKind")}
+                <Required />
+              </span>
+              <select aria-required {...register("kind")}>
                 <option value="lecture">{t("kind_lecture")}</option>
                 <option value="section">{t("kind_section")}</option>
               </select>
             </label>
           )}
-          <label className="field">
-            <span>
-              {t("room")}
-              <span className="optional"> · {t("optional")}</span>
-            </span>
-            <input {...register("room", { maxLength: 80 })} placeholder={t("roomPlaceholder")} autoComplete="off" />
-          </label>
-          <label className="field">
-            <span>
-              {t("lectureDescription")}
-              <span className="optional"> · {t("optional")}</span>
-            </span>
-            <input {...register("description", { maxLength: 1000 })} autoComplete="off" />
-          </label>
         </div>
 
         <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0 }}>
@@ -186,14 +195,36 @@ export function LectureForm({
           {fields.map((field, i) => (
             <div key={field.id} className="row row-nowrap" style={{ gap: 8, alignItems: "flex-start" }}>
               <label className="field grow" style={{ minWidth: 0 }}>
-                <span className="text-sm muted">{fields.length > 1 ? t("groupN", { group: String(i + 1) }) : t("scheduled_at")}</span>
+                <span className="row" style={{ gap: 6 }}>
+                  <CalendarClock size={15} className="muted" aria-hidden />
+                  {fields.length > 1 ? t("groupN", { group: String(i + 1) }) : t("scheduled_at")}
+                  <Required />
+                </span>
                 <input
                   type="datetime-local"
+                  aria-required
                   {...register(`slots.${i}.scheduled_at` as const, { required: true })}
                   aria-invalid={errors.slots?.[i]?.scheduled_at ? true : undefined}
                 />
-                {errors.slots?.[i]?.scheduled_at && <small>{t("errors.validation")}</small>}
+                {errors.slots?.[i]?.scheduled_at ? (
+                  <small>{t("errors.validation")}</small>
+                ) : (
+                  !slots?.[i]?.scheduled_at && <span className="field-hint">{t("dateTimeHint")}</span>
+                )}
               </label>
+              {!slots?.[i]?.scheduled_at && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  style={{ marginTop: 28, flexShrink: 0 }}
+                  onClick={() =>
+                    setValue(`slots.${i}.scheduled_at` as const, nextStartToday(), { shouldDirty: true, shouldValidate: true })
+                  }
+                >
+                  {t("todayShortcut")}
+                </Button>
+              )}
               {fields.length > 1 && (
                 <Button
                   type="button"
@@ -234,10 +265,14 @@ export function LectureForm({
         <div className="form-grid">
           {(["duration_minutes", "late_after_minutes"] as const).map((key) => (
             <label className="field" key={key}>
-              {t(key)}
+              <span>
+                {t(key)}
+                <Required />
+              </span>
               <input
                 type="number"
                 inputMode="numeric"
+                aria-required
                 min={key === "duration_minutes" ? 1 : 0}
                 max={480}
                 {...register(key, {
@@ -256,6 +291,30 @@ export function LectureForm({
             </label>
           ))}
         </div>
+
+        <details className="disclosure">
+          <summary>
+            <span>
+              {t("additionalDetails")}
+              <span className="optional"> · {t("optional")}</span>
+            </span>
+            <ChevronDown size={16} aria-hidden />
+          </summary>
+          <div className="form-grid">
+            <label className="field">
+              {t("lectureTopic")}
+              <input {...register("topic", { maxLength: 150 })} placeholder={t("lectureTopicPlaceholder")} autoComplete="off" />
+            </label>
+            <label className="field">
+              {t("room")}
+              <input {...register("room", { maxLength: 80 })} placeholder={t("roomPlaceholder")} autoComplete="off" />
+            </label>
+            <label className="field wide">
+              {t("lectureDescription")}
+              <textarea {...register("description", { maxLength: 1000 })} autoComplete="off" />
+            </label>
+          </div>
+        </details>
 
         <div className="subject-box row row-nowrap" style={{ gap: 10, alignItems: "flex-start", textAlign: "start" }}>
           <Info size={16} className="muted" aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />
